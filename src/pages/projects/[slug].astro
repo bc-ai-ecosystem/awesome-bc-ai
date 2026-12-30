@@ -40,6 +40,7 @@ const isMp4 = videoUrl?.endsWith('.mp4');
 ---
 
 <Layout title={project.data.title} category={project.data.category} description={project.data.description}>
+	<div id="read-progress" class="fixed top-16 left-0 h-1 bg-chartreuse z-40 w-0" aria-hidden="true"></div>
 	<div class="max-w-4xl mx-auto">
 		<header class="mb-10">
       <div class="flex items-center flex-wrap gap-4 mb-7">
@@ -189,4 +190,20 @@ const isMp4 = videoUrl?.endsWith('.mp4');
       el.classList.add('cursor-help', 'underline', 'decoration-dotted', 'underline-offset-4');
     }
   });
+</script>
+
+<script>
+	const bar = document.getElementById('read-progress');
+	if (bar) {
+		let ticking = false;
+		const update = () => {
+			ticking = false;
+			const max = document.documentElement.scrollHeight - window.innerHeight;
+			bar.style.width = max > 0 ? `${Math.min(100, (window.scrollY / max) * 100)}%` : '0%';
+		};
+		window.addEventListener('scroll', () => {
+			if (!ticking) { ticking = true; requestAnimationFrame(update); }
+		}, { passive: true });
+		update();
+	}
 </script>

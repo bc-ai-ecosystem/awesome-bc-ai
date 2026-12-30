@@ -48,6 +48,167 @@ body {
   box-shadow: 8px 8px 0 0 var(--color-ink);
 }
 
+/* ---------- Motion system ----------
+   Layered over the editorial design; everything degrades to static
+   under prefers-reduced-motion. */
+
+/* Scroll reveal: elements start offset, settle when .is-revealed lands.
+   Stagger via inline --reveal-delay. */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+[data-reveal].is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+/* Headline word rise (hero) */
+.word-rise {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.word-rise > span {
+  display: inline-block;
+  transform: translateY(110%);
+  animation: word-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--rise-delay, 0ms);
+}
+@keyframes word-rise {
+  to { transform: none; }
+}
+
+/* Ticker marquee */
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 42s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+
+/* Nav underline sweep */
+.nav-link {
+  position: relative;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0.25rem;
+  right: 0.25rem;
+  bottom: 0;
+  height: 2px;
+  background: var(--color-chartreuse);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-link:hover::after,
+.nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Card hover physics: lift + shadow growth, print-style */
+.card-lift {
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.card-lift:hover {
+  transform: translate(-2px, -3px);
+  box-shadow: 7px 8px 0 0 var(--color-ink);
+}
+
+/* Pointer sheen on navy feature cards (set --mx/--my from JS) */
+.sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(201, 241, 88, 0.16),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+.sheen:hover::before {
+  opacity: 1;
+}
+
+/* Manifesto word reveal (opacity driven by scroll from JS) */
+.manifesto-word {
+  opacity: 0.14;
+  transition: opacity 0.25s linear;
+}
+
+/* Command palette */
+.palette-backdrop {
+  animation: palette-fade 0.18s ease both;
+}
+.palette-panel {
+  animation: palette-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes palette-fade {
+  from { opacity: 0; }
+}
+@keyframes palette-pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+}
+
+/* Page swap polish for view transitions */
+::view-transition-old(root) {
+  animation: vt-out 0.22s ease both;
+}
+::view-transition-new(root) {
+  animation: vt-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes vt-out {
+  to { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes vt-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .word-rise > span {
+    transform: none;
+    animation: none;
+  }
+  .marquee-track {
+    animation: none;
+  }
+  .manifesto-word {
+    opacity: 1;
+  }
+  .card-lift,
+  .nav-link::after {
+    transition: none;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
 /* Ensure react-select screen reader text stays hidden even if Emotion styles drop during view transitions */
 [id^="react-select-"][id$="-live-region"] {
   position: absolute !important;
@@ -59,4 +220,45 @@ body {
   clip: rect(0, 0, 0, 0) !important;
   white-space: nowrap !important;
   border: 0 !important;
+}
+
+/* Never hide content from no-JS visitors */
+@media (scripting: none) {
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+  .word-rise > span {
+    transform: none;
+    animation: none;
+  }
+  .manifesto-word {
+    opacity: 1;
+  }
+}
+
+/* Archive attendance bars grow when their entry reveals */
+.attendance-bar {
+  width: 0;
+  transition: width 1s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+}
+.is-revealed .attendance-bar {
+  width: var(--bar-w, 0%);
+}
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  .attendance-bar {
+    width: var(--bar-w, 0%);
+    transition: none;
+  }
+}
+
+/* Year rail active state */
+.rail-year.is-active .rail-dot {
+  background: var(--color-chartreuse);
+  border-color: var(--color-ink);
+  transform: scale(1.45);
+}
+.rail-year.is-active .rail-label {
+  opacity: 1;
+  color: var(--color-ink);
 }

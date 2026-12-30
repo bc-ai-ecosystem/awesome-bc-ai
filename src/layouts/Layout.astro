@@ -1,5 +1,6 @@
 ---
 import { ClientRouter } from 'astro:transitions';
+import CommandPalette from '../components/CommandPalette.astro';
 import '../styles/global.css';
 
 interface Props {
@@ -43,9 +44,14 @@ const catBar: Record<string, string> = {
 					<span class="hidden sm:inline text-paper/70 font-light tracking-wide text-sm uppercase">Ecosystem Directory</span>
 				</a>
 				<nav class="flex items-center gap-2 sm:gap-5 text-sm font-medium">
-					<a href={`${base}directory`} data-astro-reload class="text-paper/85 hover:text-chartreuse transition-colors px-1 py-1">Directory</a>
-					<a href={`${base}archive`} data-astro-reload class="text-paper/85 hover:text-chartreuse transition-colors px-1 py-1">Meetup Archive</a>
-					<a href={`${base}people`} data-astro-reload class="text-paper/85 hover:text-chartreuse transition-colors px-1 py-1">People</a>
+					<a href={`${base}directory`} data-astro-reload class="nav-link text-paper/85 hover:text-chartreuse transition-colors px-1 py-1">Directory</a>
+					<a href={`${base}archive`} data-astro-reload class="nav-link text-paper/85 hover:text-chartreuse transition-colors px-1 py-1">Meetup Archive</a>
+					<a href={`${base}people`} data-astro-reload class="nav-link text-paper/85 hover:text-chartreuse transition-colors px-1 py-1">People</a>
+					<button id="palette-open" class="hidden md:inline-flex items-center gap-2 text-paper/70 hover:text-chartreuse border border-paper/30 hover:border-chartreuse rounded-full pl-3 pr-2 py-1 transition-colors" aria-label="Search the directory">
+						<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+						<span class="text-xs">Search</span>
+						<kbd class="text-[10px] font-semibold border border-paper/30 rounded px-1 py-px">⌘K</kbd>
+					</button>
 					<a href={`${base}add`} data-astro-reload class="bg-chartreuse text-ink font-semibold px-3.5 py-1.5 rounded-full hover:bg-paper transition-colors">Add Project</a>
 				</nav>
 			</div>
@@ -67,6 +73,7 @@ const catBar: Record<string, string> = {
 					<ul class="space-y-2 text-sm">
 						<li><a href={`${base}directory`} class="hover:text-chartreuse transition-colors">Project directory</a></li>
 						<li><a href={`${base}archive`} class="hover:text-chartreuse transition-colors">Vancouver AI meetup archive</a></li>
+					<li><a href={`${base}people`} class="hover:text-chartreuse transition-colors">People index</a></li>
 						<li><a href={`${base}add`} class="hover:text-chartreuse transition-colors">Add your project</a></li>
 					</ul>
 				</div>
@@ -83,5 +90,31 @@ const catBar: Record<string, string> = {
 				Built in the open by the BC + AI community. Content lives in GitHub as Markdown — fork it, fix it, add yours.
 			</div>
 		</footer>
+		<CommandPalette />
+		<script>
+			// Reveal-on-scroll engine (idempotent; re-runs after view transitions)
+			function initReveals() {
+				const els = document.querySelectorAll('[data-reveal]:not(.is-revealed)');
+				if (!('IntersectionObserver' in window)) {
+					els.forEach(el => el.classList.add('is-revealed'));
+					return;
+				}
+				const io = new IntersectionObserver(entries => {
+					entries.forEach(entry => {
+						if (entry.isIntersecting) {
+							entry.target.classList.add('is-revealed');
+							io.unobserve(entry.target);
+						}
+					});
+				}, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+				els.forEach(el => io.observe(el));
+			}
+			initReveals();
+			document.addEventListener('astro:page-load', initReveals);
+
+			document.getElementById('palette-open')?.addEventListener('click', () => {
+				document.dispatchEvent(new CustomEvent('palette:open'));
+			});
+		</script>
 	</body>
 </html>

@@ -1,0 +1,152 @@
+---
+import { speakerNetwork } from '../lib/network';
+
+const { nodes, edges } = speakerNetwork();
+---
+
+<canvas id="constellation" class="absolute inset-0 w-full h-full" aria-hidden="true"></canvas>
+
+<script define:vars={{ nodes, edges }}>
+	const canvas = document.getElementById('constellation');
+	const ctx = canvas.getContext('2d');
+	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+	let W = 0, H = 0;
+	let pts = [];
+	let mouse = { x: -9999, y: -9999 };
+	let running = false;
+	let raf = 0;
+
+	// Deterministic pseudo-random so the layout is stable between loads
+	function rand(seed) {
+		let s = seed;
+		return () => {
+			s = (s * 16807) % 2147483647;
+			return (s - 1) / 2147483646;
+		};
+	}
+
+	function layout() {
+		const rect = canvas.parentElement.getBoundingClientRect();
+		W = rect.width; H = rect.height;
+		canvas.width = W * dpr;
+		canvas.height = H * dpr;
+		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+		const r = rand(20261230);
+		const maxCount = Math.max(...nodes.map(n => n.count));
+		pts = nodes.map((n, i) => {
+			// Golden-angle spiral biased right, so text stays readable on the left
+			const t = i / nodes.length;
+			const angle = i * 2.39996;
+			const radius = Math.sqrt(t) * 0.46;
+			const hx = W * (0.66 + Math.cos(angle) * radius * 0.95) + (r() - 0.5) * 30;
+			const hy = H * (0.5 + Math.sin(angle) * radius) + (r() - 0.5) * 30;
+			return {
+				name: n.name,
+				count: n.count,
+				rad: 1.6 + (n.count / maxCount) * 3.4,
+				hx, hy, x: hx, y: hy,
+				vx: 0, vy: 0,
+				phase: r() * Math.PI * 2,
+			};
+		});
+	}
+
+	const byName = () => new Map(pts.map(p => [p.name, p]));
+
+	function draw(time) {
+		ctx.clearRect(0, 0, W, H);
+		const map = byName();
+
+		// Edges
+		for (const e of edges) {
+			const a = map.get(e.a), b = map.get(e.b);
+			if (!a || !b) continue;
+			const dx = a.x - b.x, dy = a.y - b.y;
+			const dist = Math.hypot(dx, dy);
+			if (dist > W * 0.42) continue;
+			const nearMouse = Math.hypot((a.x + b.x) / 2 - mouse.x, (a.y + b.y) / 2 - mouse.y) < 170;
+			ctx.strokeStyle = nearMouse
+				? 'rgba(201, 241, 88, 0.5)'
+				: `rgba(247, 242, 231, ${0.05 + e.weight * 0.035})`;
+			ctx.lineWidth = nearMouse ? 1.1 : 0.7;
+			ctx.beginPath();
+			ctx.moveTo(a.x, a.y);
+			ctx.lineTo(b.x, b.y);
+			ctx.stroke();
+		}
+
+		// Nodes
+		for (const p of pts) {
+			const nearMouse = Math.hypot(p.x - mouse.x, p.y - mouse.y) < 130;
+			const pulse = reduced ? 0 : Math.sin(time / 1400 + p.phase) * 0.5;
+			ctx.beginPath();
+			ctx.arc(p.x, p.y, p.rad + pulse * 0.4 + (nearMouse ? 1.6 : 0), 0, Math.PI * 2);
+			ctx.fillStyle = nearMouse || p.count >= 3 ? '#c9f158' : 'rgba(247, 242, 231, 0.75)';
+			ctx.fill();
+			if (nearMouse) {
+				ctx.font = '600 11px Inter, sans-serif';
+				ctx.fillStyle = 'rgba(247, 242, 231, 0.95)';
+				ctx.fillText(p.name, p.x + 9, p.y + 3.5);
+			}
+		}
+	}
+
+	function step(time) {
+		if (!running) return;
+		for (const p of pts) {
+			// Spring home + slow orbital drift + gentle mouse repulsion
+			const driftX = Math.cos(time / 3200 + p.phase) * 7;
+			const driftY = Math.sin(time / 3800 + p.phase) * 7;
+			p.vx += ((p.hx + driftX) - p.x) * 0.012;
+			p.vy += ((p.hy + driftY) - p.y) * 0.012;
+			const dx = p.x - mouse.x, dy = p.y - mouse.y;
+			const d2 = dx * dx + dy * dy;
+			if (d2 < 130 * 130 && d2 > 0.01) {
+				const d = Math.sqrt(d2);
+				const force = (130 - d) / 130 * 0.55;
+				p.vx += (dx / d) * force;
+				p.vy += (dy / d) * force;
+			}
+			p.vx *= 0.86; p.vy *= 0.86;
+			p.x += p.vx; p.y += p.vy;
+		}
+		draw(time);
+		raf = requestAnimationFrame(step);
+	}
+
+	function start() {
+		if (running || reduced) return;
+		running = true;
+		raf = requestAnimationFrame(step);
+	}
+	function stop() {
+		running = false;
+		cancelAnimationFrame(raf);
+	}
+
+	layout();
+	draw(0);
+
+	if (!reduced) {
+		const hero = canvas.parentElement;
+		hero.addEventListener('pointermove', e => {
+			const rect = canvas.getBoundingClientRect();
+			mouse.x = e.clientX - rect.left;
+			mouse.y = e.clientY - rect.top;
+		});
+		hero.addEventListener('pointerleave', () => { mouse.x = -9999; mouse.y = -9999; });
+
+		new IntersectionObserver(entries => {
+			entries.forEach(en => en.isIntersecting ? start() : stop());
+		}, { threshold: 0.05 }).observe(canvas);
+
+		let resizeTimer;
+		window.addEventListener('resize', () => {
+			clearTimeout(resizeTimer);
+			resizeTimer = setTimeout(() => { layout(); draw(performance.now()); }, 160);
+		});
+	}
+</script>

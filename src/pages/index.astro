@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
 import ProjectCard from '../components/ProjectCard';
+import Constellation from '../components/Constellation.astro';
 import meetups from '../data/meetups.json';
 
 const projects = await getCollection('projects');
@@ -34,17 +35,37 @@ const stats = [
 	{ value: '2,000+', label: 'survey responses published' },
 ];
 
+const tickerItems = [
+	...latest.map(p => `New in the directory: ${p.data.title}`),
+	`${speakers.size} speakers archived`,
+	`${transcriptCount} meetup transcripts, open to all`,
+	'Community Tokens: spend spare AI quota on real nonprofit work',
+	'AI Film Club · Jan 22, 2027 · Multimodal Media Lab',
+	'RAP cohort starts Jan 15, 2027',
+];
+
+const manifestoWords = '"We believe in DIY over gatekeepers, community before clout, and building a future where artificial intelligence serves culture, creativity, and the planet."'.split(' ');
+
 const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
 ---
 
 <Layout title="Home">
 	<!-- HERO -->
-	<section class="relative overflow-hidden rounded-3xl bg-navy-deep text-paper px-6 py-16 md:px-14 md:py-20 mb-14 border-2 border-ink shadow-print-lg">
-		<div class="absolute inset-0 opacity-[0.13]" style="background-image: radial-gradient(circle at 1.5px 1.5px, #c9f158 1.5px, transparent 0); background-size: 26px 26px;"></div>
-		<div class="relative">
+	<section class="relative overflow-hidden rounded-3xl bg-navy-deep text-paper px-6 py-16 md:px-14 md:py-20 mb-6 border-2 border-ink shadow-print-lg">
+		<div class="absolute inset-0 opacity-[0.08]" style="background-image: radial-gradient(circle at 1.5px 1.5px, #c9f158 1.5px, transparent 0); background-size: 26px 26px;"></div>
+		<Constellation />
+		<a href={`${base}people`} class="absolute bottom-4 right-5 z-10 hidden md:inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-paper/60 hover:text-chartreuse transition-colors">
+			<span class="w-1.5 h-1.5 rounded-full bg-chartreuse animate-pulse"></span>
+			The speaker network, live — {speakers.size} voices
+		</a>
+		<div class="relative pointer-events-none [&_a]:pointer-events-auto">
 			<p class="text-chartreuse text-xs md:text-sm font-bold uppercase tracking-[0.22em] mb-5">British Columbia's grassroots AI collective</p>
 			<h1 class="font-display font-black text-5xl md:text-7xl leading-[0.98] tracking-tight max-w-3xl">
-				What BC is building <span class="italic font-semibold text-chartreuse">with AI.</span>
+				<span class="word-rise"><span style="--rise-delay:0ms">What</span></span>
+				<span class="word-rise"><span style="--rise-delay:70ms">BC</span></span>
+				<span class="word-rise"><span style="--rise-delay:140ms">is</span></span>
+				<span class="word-rise"><span style="--rise-delay:210ms">building</span></span>
+				<span class="word-rise"><span class="italic font-semibold text-chartreuse" style="--rise-delay:320ms">with&nbsp;AI.</span></span>
 			</h1>
 			<p class="mt-6 text-lg md:text-xl text-paper/80 max-w-2xl leading-relaxed">
 				An open directory of the projects, datasets, books and archives coming out of the BC + AI ecosystem. Radically local, ethically bold, and built in public.
@@ -57,7 +78,7 @@ const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-
 				{stats.map(s => (
 					<div>
 						<dt class="sr-only">{s.label}</dt>
-						<dd class="font-display font-black text-3xl md:text-4xl text-chartreuse">{s.value}</dd>
+						<dd class="font-display font-black text-3xl md:text-4xl text-chartreuse" data-countup={s.value}>{s.value}</dd>
 						<dd class="text-xs uppercase tracking-widest text-paper/60 mt-1">{s.label}</dd>
 					</div>
 				))}
@@ -65,15 +86,31 @@ const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-
 		</div>
 	</section>
 
+	<!-- TICKER -->
+	<div class="marquee relative overflow-hidden rounded-full bg-chartreuse border-2 border-ink py-2.5 mb-14 shadow-print-sm" aria-hidden="true">
+		<div class="marquee-track">
+			{[0, 1].map(copy => (
+				<div class="flex shrink-0 items-center">
+					{tickerItems.map(item => (
+						<span class="flex items-center text-sm font-semibold text-ink whitespace-nowrap">
+							<span class="px-5">{item}</span>
+							<span class="text-ink/50">✦</span>
+						</span>
+					))}
+				</div>
+			))}
+		</div>
+	</div>
+
 	<!-- FEATURED -->
 	<section class="mb-16">
 		<div class="flex items-end justify-between mb-6">
-			<h2 class="font-display font-black text-3xl md:text-4xl tracking-tight">Featured</h2>
+			<h2 data-reveal class="font-display font-black text-3xl md:text-4xl tracking-tight">Featured</h2>
 			<span class="hidden sm:block text-sm text-ink-soft">Start here</span>
 		</div>
 		<div class="grid md:grid-cols-2 gap-6">
-			{featured.map(p => p && (
-				<a href={`${base}projects/${p.id}`} class="group block rounded-2xl border-2 border-ink bg-navy text-paper p-7 md:p-9 transition-all hover:shadow-print-lg hover:-translate-y-0.5 relative overflow-hidden">
+			{featured.map((p, i) => p && (
+				<a href={`${base}projects/${p.id}`} data-reveal style={`--reveal-delay:${i * 110}ms`} class="sheen group block rounded-2xl border-2 border-ink bg-navy text-paper p-7 md:p-9 transition-all hover:shadow-print-lg hover:-translate-y-0.5 relative overflow-hidden">
 					<div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 1.5px 1.5px, #fffdf6 1.5px, transparent 0); background-size: 20px 20px;"></div>
 					<div class="relative">
 						<p class="text-chartreuse text-[11px] font-bold uppercase tracking-[0.18em] mb-3">{p.data.category}</p>
@@ -88,12 +125,12 @@ const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-
 
 	<!-- BROWSE BY FIELD -->
 	<section class="mb-16">
-		<h2 class="font-display font-black text-3xl md:text-4xl tracking-tight mb-6">Browse by field</h2>
+		<h2 data-reveal class="font-display font-black text-3xl md:text-4xl tracking-tight mb-6">Browse by field</h2>
 		<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-			{categories.map(c => {
+			{categories.map((c, i) => {
 				const count = projects.filter(p => p.data.category === c.name).length;
 				return (
-					<a href={`${base}directory?category=${encodeURIComponent(c.name)}`} class="group block bg-card border-2 border-ink rounded-xl p-6 transition-all hover:shadow-print hover:-translate-y-0.5">
+					<a href={`${base}directory?category=${encodeURIComponent(c.name)}`} data-reveal style={`--reveal-delay:${i * 70}ms`} class="card-lift group block bg-card border-2 border-ink rounded-xl p-6">
 						<div class="flex items-center justify-between mb-3">
 							<span class={`w-3.5 h-3.5 rounded-full border border-ink/30 ${c.dot}`}></span>
 							<span class="font-display font-black text-2xl text-ink/25 group-hover:text-ink transition-colors">{count}</span>
@@ -113,16 +150,16 @@ const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-
 	<!-- LATEST -->
 	<section class="mb-16">
 		<div class="flex items-end justify-between mb-6">
-			<h2 class="font-display font-black text-3xl md:text-4xl tracking-tight">Latest additions</h2>
+			<h2 data-reveal class="font-display font-black text-3xl md:text-4xl tracking-tight">Latest additions</h2>
 			<a href={`${base}directory`} class="text-sm font-semibold text-chartreuse-ink hover:underline underline-offset-4">View all →</a>
 		</div>
 		<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-			{latest.map(p => <ProjectCard client:visible project={p} />)}
+			{latest.map((p, i) => <div data-reveal style={`--reveal-delay:${(i % 3) * 90}ms`} class="h-full [&>a]:h-full"><ProjectCard client:visible project={p} /></div>)}
 		</div>
 	</section>
 
 	<!-- MEETUP ARCHIVE STRIP -->
-	<section class="mb-16 rounded-3xl bg-paper-deep border-2 border-ink p-7 md:p-10">
+	<section data-reveal class="mb-16 rounded-3xl bg-paper-deep border-2 border-ink p-7 md:p-10">
 		<div class="flex flex-wrap items-end justify-between gap-4 mb-7">
 			<div>
 				<p class="text-[11px] font-bold uppercase tracking-[0.18em] text-cat-data mb-2">Open Data & Community Archives</p>
@@ -144,7 +181,7 @@ const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-
 
 	<!-- HACKATHON ROSTERS -->
 	<section class="mb-16">
-		<h2 class="font-display font-black text-3xl md:text-4xl tracking-tight mb-6">Hackathon rosters</h2>
+		<h2 data-reveal class="font-display font-black text-3xl md:text-4xl tracking-tight mb-6">Hackathon rosters</h2>
 		<div class="grid md:grid-cols-2 gap-6">
 			<a href={`${base}events/${encodeURIComponent('VanAI Hackathon Round 3')}`} class="group block bg-card border-2 border-ink rounded-xl p-7 transition-all hover:shadow-print hover:-translate-y-0.5">
 				<p class="text-[11px] font-bold uppercase tracking-[0.18em] text-cat-hack mb-2">VanAI Hackathon · Round 3</p>
@@ -161,14 +198,14 @@ const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-
 
 	<!-- MANIFESTO -->
 	<section class="mb-16 max-w-4xl mx-auto text-center px-2">
-		<p class="font-display text-2xl md:text-[2rem] leading-snug font-semibold">
-			"We believe in DIY over gatekeepers, community before clout, and building a future where artificial intelligence serves culture, creativity, and the planet."
+		<p id="manifesto" class="font-display text-2xl md:text-[2rem] leading-snug font-semibold">
+			{manifestoWords.map(w => <span class="manifesto-word">{w} </span>)}
 		</p>
 		<p class="mt-4 text-sm uppercase tracking-widest text-ink-soft">The BC + AI way</p>
 	</section>
 
 	<!-- DISCORD CTA -->
-	<section class="rounded-3xl bg-navy-deep text-paper px-7 py-12 md:p-14 text-center border-2 border-ink shadow-print-lg relative overflow-hidden">
+	<section data-reveal class="rounded-3xl bg-navy-deep text-paper px-7 py-12 md:p-14 text-center border-2 border-ink shadow-print-lg relative overflow-hidden">
 		<div class="absolute inset-0 opacity-[0.12]" style="background-image: radial-gradient(circle at 2px 2px, #c9f158 1.5px, transparent 0); background-size: 24px 24px;"></div>
 		<div class="relative">
 			<h2 class="font-display font-black text-3xl md:text-4xl tracking-tight mb-4">The code lives here. The community lives on Discord.</h2>
@@ -177,3 +214,66 @@ const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-
 		</div>
 	</section>
 </Layout>
+
+<script>
+	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	// Stat count-ups, preserving prefixes/suffixes like ~250k and 2,000+
+	if (!reduced) {
+		const fmt = (n: number, commas: boolean) =>
+			commas ? Math.round(n).toLocaleString('en-CA') : String(Math.round(n));
+		const io = new IntersectionObserver(entries => {
+			entries.forEach(entry => {
+				if (!entry.isIntersecting) return;
+				io.unobserve(entry.target);
+				const el = entry.target as HTMLElement;
+				const raw = el.dataset.countup ?? '';
+				const match = raw.match(/^([^0-9]*)([0-9,]+)(.*)$/);
+				if (!match) return;
+				const [, prefix, numStr, suffix] = match;
+				const target = parseFloat(numStr.replace(/,/g, ''));
+				const commas = numStr.includes(',');
+				const start = performance.now();
+				const dur = 1400;
+				const tick = (now: number) => {
+					const t = Math.min(1, (now - start) / dur);
+					const eased = 1 - Math.pow(1 - t, 4);
+					el.textContent = `${prefix}${fmt(target * eased, commas)}${suffix}`;
+					if (t < 1) requestAnimationFrame(tick);
+				};
+				requestAnimationFrame(tick);
+			});
+		}, { threshold: 0.4 });
+		document.querySelectorAll('[data-countup]').forEach(el => io.observe(el));
+	}
+
+	// Manifesto: words light up as the quote scrolls through the viewport
+	const manifesto = document.getElementById('manifesto');
+	if (manifesto && !reduced) {
+		const words = [...manifesto.querySelectorAll('.manifesto-word')] as HTMLElement[];
+		let ticking = false;
+		const update = () => {
+			ticking = false;
+			const rect = manifesto.getBoundingClientRect();
+			const vh = window.innerHeight;
+			// Progress: 0 when quote enters bottom, 1 when it reaches upper third
+			const progress = Math.min(1, Math.max(0, (vh * 0.92 - rect.top) / (vh * 0.55)));
+			const lit = Math.floor(progress * words.length);
+			words.forEach((w, i) => { w.style.opacity = i < lit ? '1' : '0.14'; });
+		};
+		window.addEventListener('scroll', () => {
+			if (!ticking) { ticking = true; requestAnimationFrame(update); }
+		}, { passive: true });
+		update();
+	}
+
+	// Pointer sheen on feature cards
+	document.querySelectorAll('.sheen').forEach(card => {
+		card.addEventListener('pointermove', e => {
+			const rect = (card as HTMLElement).getBoundingClientRect();
+			const ev = e as PointerEvent;
+			(card as HTMLElement).style.setProperty('--mx', `${((ev.clientX - rect.left) / rect.width) * 100}%`);
+			(card as HTMLElement).style.setProperty('--my', `${((ev.clientY - rect.top) / rect.height) * 100}%`);
+		});
+	});
+</script>
