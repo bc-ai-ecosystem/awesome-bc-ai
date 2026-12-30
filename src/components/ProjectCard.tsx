@@ -92,7 +92,7 @@ export default function ProjectCard({ project, compact = false }: ProjectCardPro
   if (compact) {
     return (
       <a href={`${import.meta.env.BASE_URL}projects/${project.id}`} className="group block w-full max-w-4xl">
-        <div className="border-2 border-ink bg-card rounded-xl overflow-hidden transition-all duration-300 hover:shadow-print flex flex-col md:flex-row">
+        <div className="border-2 border-ink bg-card rounded-xl overflow-hidden card-lift flex flex-col md:flex-row">
           <div className="md:w-2/5 shrink-0">
             <Cover project={project} tall />
           </div>
@@ -120,7 +120,7 @@ export default function ProjectCard({ project, compact = false }: ProjectCardPro
 
   return (
     <a href={`${import.meta.env.BASE_URL}projects/${project.id}`} className="group block h-full">
-      <div className="h-full border-2 border-ink bg-card rounded-xl overflow-hidden transition-all duration-300 hover:shadow-print hover:-translate-y-0.5 flex flex-col">
+      <div className="h-full border-2 border-ink bg-card rounded-xl overflow-hidden card-lift flex flex-col">
         <Cover project={project} />
         <div className="p-5 flex flex-col flex-grow">
           <span className={`text-[11px] font-bold uppercase tracking-[0.14em] mb-1.5 ${style.text}`}>{project.data.category}</span>

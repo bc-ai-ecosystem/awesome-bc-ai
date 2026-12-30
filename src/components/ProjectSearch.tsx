@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import advancedFormat from 'dayjs/plugin/advancedFormat';
@@ -81,6 +81,45 @@ export default function ProjectSearch({ projects }: ProjectSearchProps) {
 
     return result;
   }, [projects, searchTerm, selectedCategory, selectedTag, sortBy]);
+
+  // FLIP animation: cards glide between positions when the set changes
+  const gridRef = useRef<HTMLDivElement>(null);
+  const prevRects = useRef<Map<string, DOMRect>>(new Map());
+  const firstRender = useRef(true);
+
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid || viewMode !== 'grid') { prevRects.current = new Map(); return; }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cards = [...grid.querySelectorAll<HTMLElement>('[data-flip-id]')];
+    const nextRects = new Map<string, DOMRect>();
+
+    cards.forEach((card, i) => {
+      const id = card.dataset.flipId!;
+      const rect = card.getBoundingClientRect();
+      nextRects.set(id, rect);
+      if (reduced) return;
+      const prev = prevRects.current.get(id);
+      if (prev) {
+        const dx = prev.left - rect.left;
+        const dy = prev.top - rect.top;
+        if (dx || dy) {
+          card.animate(
+            [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+            { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          );
+        }
+      } else if (!firstRender.current) {
+        card.animate(
+          [{ opacity: 0, transform: 'translateY(16px) scale(0.97)' }, { opacity: 1, transform: 'none' }],
+          { duration: 460, delay: Math.min(i, 8) * 45, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }
+        );
+      }
+    });
+
+    prevRects.current = nextRects;
+    firstRender.current = false;
+  }, [processedProjects, viewMode]);
 
   const inputCls = "bg-card border-2 border-ink/70 rounded-lg px-3 py-2.5 text-sm text-ink placeholder:text-ink-soft/60 focus:outline-none focus:border-ink focus:ring-2 focus:ring-chartreuse/60 transition-all";
   const labelCls = "block text-[10px] font-bold text-ink-soft uppercase tracking-[0.14em] mb-1.5";
@@ -172,8 +211,12 @@ export default function ProjectSearch({ projects }: ProjectSearchProps) {
 
       {processedProjects.length > 0 ? (
         viewMode === 'grid' ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {processedProjects.map(project => <ProjectCard key={project.id} project={project} compact={false} />)}
+          <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {processedProjects.map(project => (
+              <div key={project.id} data-flip-id={project.id} className="h-full [&>a]:h-full">
+                <ProjectCard project={project} compact={false} />
+              </div>
+            ))}
           </div>
         ) : (
           <div className="mt-4 relative">

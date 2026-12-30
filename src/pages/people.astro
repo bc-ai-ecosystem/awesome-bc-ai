@@ -2,6 +2,9 @@
 import Layout from '../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
 import meetups from '../data/meetups.json';
+import { speakerNetwork } from '../lib/network';
+
+const network = speakerNetwork();
 
 const base = import.meta.env.BASE_URL;
 const projects = await getCollection('projects');
@@ -88,7 +91,26 @@ const archiveLink = (name: string) => `${base}archive?speaker=${encodeURICompone
 		</section>
 	)}
 
-	<section>
+	<section class="mb-14">
+		<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+			<div>
+				<h2 class="font-display font-black text-2xl md:text-3xl tracking-tight">The network</h2>
+				<p class="text-ink-soft mt-1">Who has shared a stage with whom. Hover a voice, click through to their gatherings.</p>
+			</div>
+			<div class="flex bg-paper-deep border-2 border-ink/70 rounded-lg p-1" role="tablist" aria-label="People view">
+				<button id="view-index" class="px-4 py-1.5 rounded-md text-sm font-semibold bg-ink text-paper transition-colors">Index</button>
+				<button id="view-network" class="px-4 py-1.5 rounded-md text-sm font-semibold text-ink-soft hover:text-ink transition-colors">Network</button>
+			</div>
+		</div>
+		<div id="network-panel" class="hidden relative rounded-3xl bg-navy-deep border-2 border-ink shadow-print overflow-hidden">
+			<canvas id="network-canvas" class="block w-full h-[560px] cursor-grab touch-none"></canvas>
+			<p class="absolute bottom-4 left-5 text-[11px] font-semibold uppercase tracking-[0.14em] text-paper/50 pointer-events-none">
+				{network.nodes.length} speakers · {network.edges.length} shared stages · drag to rearrange
+			</p>
+		</div>
+	</section>
+
+	<section id="people-index">
 		<div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
 			<div>
 				<h2 class="font-display font-black text-2xl md:text-3xl tracking-tight">Everyone, A to Z</h2>
@@ -99,8 +121,8 @@ const archiveLink = (name: string) => `${base}archive?speaker=${encodeURICompone
 		</div>
 
 		<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-			{all.map(p => (
-				<article class="person-card bg-card border-2 border-ink rounded-xl p-5 shadow-print-sm flex flex-col"
+			{all.map((p, i) => (
+				<article data-reveal style={`--reveal-delay:${(i % 3) * 70}ms`} class="person-card card-lift bg-card border-2 border-ink rounded-xl p-5 shadow-print-sm flex flex-col"
 					data-search={`${p.name} ${[...p.themes].join(' ')} ${p.projects.map(x => x.title).join(' ')}`.toLowerCase()}>
 					<div class="flex items-center gap-3 mb-3">
 						<span class={`w-11 h-11 shrink-0 rounded-full ${colorFor(p.name)} text-white flex items-center justify-center font-display font-black border-2 border-ink`}>{initials(p.name)}</span>
@@ -193,5 +215,203 @@ const archiveLink = (name: string) => `${base}archive?speaker=${encodeURICompone
 	document.getElementById('people-clear')?.addEventListener('click', () => {
 		searchInput.value = '';
 		applyFilter();
+	});
+</script>
+
+<script define:vars={{ network, base }}>
+	const panel = document.getElementById('network-panel');
+	const indexSection = document.getElementById('people-index');
+	const btnIndex = document.getElementById('view-index');
+	const btnNetwork = document.getElementById('view-network');
+	const canvas = document.getElementById('network-canvas');
+	const ctx = canvas.getContext('2d');
+	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+	let nodes = [], edges = [], byName = new Map();
+	let W = 0, H = 0, hover = null, drag = null, raf = 0, running = false, inited = false;
+
+	function init() {
+		const rect = canvas.getBoundingClientRect();
+		W = rect.width; H = rect.height;
+		canvas.width = W * dpr;
+		canvas.height = H * dpr;
+		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+		const maxCount = Math.max(...network.nodes.map(n => n.count));
+		nodes = network.nodes.map((n, i) => {
+			const angle = (i / network.nodes.length) * Math.PI * 2;
+			const radius = Math.min(W, H) * (0.18 + 0.26 * ((i * 37) % 10) / 10);
+			return {
+				name: n.name, count: n.count,
+				rad: 4 + (n.count / maxCount) * 9,
+				x: W / 2 + Math.cos(angle) * radius,
+				y: H / 2 + Math.sin(angle) * radius * 0.82,
+				vx: 0, vy: 0,
+			};
+		});
+		byName = new Map(nodes.map(n => [n.name, n]));
+		edges = network.edges
+			.map(e => ({ a: byName.get(e.a), b: byName.get(e.b), weight: e.weight }))
+			.filter(e => e.a && e.b);
+		inited = true;
+	}
+
+	function neighbours(node) {
+		const set = new Set([node]);
+		edges.forEach(e => {
+			if (e.a === node) set.add(e.b);
+			if (e.b === node) set.add(e.a);
+		});
+		return set;
+	}
+
+	function physics() {
+		// Repulsion
+		for (let i = 0; i < nodes.length; i++) {
+			for (let j = i + 1; j < nodes.length; j++) {
+				const a = nodes[i], b = nodes[j];
+				let dx = a.x - b.x, dy = a.y - b.y;
+				let d2 = dx * dx + dy * dy;
+				if (d2 < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d2 = 1; }
+				const d = Math.sqrt(d2);
+				const force = Math.min(900 / d2, 0.6);
+				a.vx += (dx / d) * force; a.vy += (dy / d) * force;
+				b.vx -= (dx / d) * force; b.vy -= (dy / d) * force;
+			}
+		}
+		// Springs
+		for (const e of edges) {
+			const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y;
+			const d = Math.hypot(dx, dy) || 1;
+			const rest = 120 - Math.min(e.weight, 4) * 12;
+			const force = (d - rest) * 0.004;
+			e.a.vx += (dx / d) * force * d * 0.01; e.a.vy += (dy / d) * force * d * 0.01;
+			e.b.vx -= (dx / d) * force * d * 0.01; e.b.vy -= (dy / d) * force * d * 0.01;
+		}
+		// Center gravity + integrate
+		for (const n of nodes) {
+			n.vx += (W / 2 - n.x) * 0.0016;
+			n.vy += (H / 2 - n.y) * 0.0016;
+			if (n === drag) continue;
+			n.vx *= 0.82; n.vy *= 0.82;
+			n.x += n.vx; n.y += n.vy;
+			n.x = Math.max(n.rad + 4, Math.min(W - n.rad - 4, n.x));
+			n.y = Math.max(n.rad + 4, Math.min(H - n.rad - 4, n.y));
+		}
+	}
+
+	function draw() {
+		ctx.clearRect(0, 0, W, H);
+		const lit = hover ? neighbours(hover) : null;
+
+		for (const e of edges) {
+			const active = lit && (e.a === hover || e.b === hover);
+			ctx.strokeStyle = active
+				? 'rgba(201, 241, 88, 0.75)'
+				: lit ? 'rgba(247, 242, 231, 0.04)' : `rgba(247, 242, 231, ${0.08 + e.weight * 0.05})`;
+			ctx.lineWidth = active ? 1.6 : 0.8;
+			ctx.beginPath();
+			ctx.moveTo(e.a.x, e.a.y);
+			ctx.lineTo(e.b.x, e.b.y);
+			ctx.stroke();
+		}
+
+		for (const n of nodes) {
+			const dim = lit && !lit.has(n);
+			ctx.beginPath();
+			ctx.arc(n.x, n.y, n.rad, 0, Math.PI * 2);
+			ctx.fillStyle = dim ? 'rgba(247, 242, 231, 0.18)'
+				: n === hover ? '#c9f158'
+				: n.count >= 3 ? '#c9f158' : 'rgba(247, 242, 231, 0.9)';
+			ctx.fill();
+			ctx.lineWidth = 1.5;
+			ctx.strokeStyle = dim ? 'rgba(13, 27, 46, 0.2)' : '#0d1b2e';
+			ctx.stroke();
+
+			if (!dim && (n.count >= 2 || n === hover)) {
+				ctx.font = `${n === hover ? '700' : '600'} 11px Inter, sans-serif`;
+				ctx.textAlign = 'center';
+				ctx.fillStyle = n === hover ? '#c9f158' : 'rgba(247, 242, 231, 0.85)';
+				ctx.fillText(n.name, n.x, n.y - n.rad - 5);
+			}
+		}
+		ctx.textAlign = 'left';
+	}
+
+	function loop() {
+		if (!running) return;
+		physics();
+		draw();
+		raf = requestAnimationFrame(loop);
+	}
+
+	function settle() {
+		// Reduced motion / first paint: run physics headless, draw once
+		for (let i = 0; i < 220; i++) physics();
+		draw();
+	}
+
+	function setView(networkView) {
+		panel.classList.toggle('hidden', !networkView);
+		indexSection.classList.toggle('hidden', networkView);
+		btnIndex.className = `px-4 py-1.5 rounded-md text-sm font-semibold transition-colors ${networkView ? 'text-ink-soft hover:text-ink' : 'bg-ink text-paper'}`;
+		btnNetwork.className = `px-4 py-1.5 rounded-md text-sm font-semibold transition-colors ${networkView ? 'bg-ink text-paper' : 'text-ink-soft hover:text-ink'}`;
+		if (networkView) {
+			if (!inited) init();
+			if (reduced) settle();
+			else if (!running) { running = true; raf = requestAnimationFrame(loop); }
+		} else {
+			running = false;
+			cancelAnimationFrame(raf);
+		}
+	}
+
+	btnIndex.addEventListener('click', () => setView(false));
+	btnNetwork.addEventListener('click', () => setView(true));
+
+	function pick(e) {
+		const rect = canvas.getBoundingClientRect();
+		const x = e.clientX - rect.left, y = e.clientY - rect.top;
+		let best = null, bestD = 26;
+		for (const n of nodes) {
+			const d = Math.hypot(n.x - x, n.y - y);
+			if (d < bestD) { best = n; bestD = d; }
+		}
+		return { node: best, x, y };
+	}
+
+	canvas.addEventListener('pointermove', e => {
+		const { node, x, y } = pick(e);
+		if (drag) {
+			drag.x = x; drag.y = y; drag.vx = 0; drag.vy = 0;
+			if (reduced) draw();
+		}
+		hover = node;
+		canvas.style.cursor = node ? 'pointer' : 'grab';
+		if (reduced) draw();
+	});
+	canvas.addEventListener('pointerdown', e => {
+		const { node } = pick(e);
+		if (node) { drag = node; canvas.setPointerCapture(e.pointerId); }
+	});
+	canvas.addEventListener('pointerup', e => {
+		const wasDrag = drag;
+		drag = null;
+		// A tap/click without meaningful movement opens their gatherings
+		if (wasDrag && Math.hypot(wasDrag.vx, wasDrag.vy) < 2) {
+			const { node } = pick(e);
+			if (node === wasDrag) {
+				location.href = `${base}archive?speaker=${encodeURIComponent(node.name)}`;
+			}
+		}
+	});
+	canvas.addEventListener('pointerleave', () => { hover = null; if (reduced) draw(); });
+
+	let resizeTimer;
+	window.addEventListener('resize', () => {
+		if (!inited || panel.classList.contains('hidden')) return;
+		clearTimeout(resizeTimer);
+		resizeTimer = setTimeout(() => { init(); if (reduced) settle(); }, 180);
 	});
 </script>

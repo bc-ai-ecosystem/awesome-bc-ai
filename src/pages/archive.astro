@@ -12,6 +12,7 @@ const topSpeakers = [...speakerCounts.entries()].sort((a, b) => b[1] - a[1]).sli
 const transcriptCount = meetups.reduce((n, m) => n + m.transcripts.length, 0);
 const recapCount = meetups.reduce((n, m) => n + m.recaps.length, 0);
 const totalAttendance = meetups.reduce((n, m) => n + (m.attendance ?? 0), 0);
+const maxAttendance = Math.max(...meetups.map(m => m.attendance ?? 0));
 
 const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' });
 const fmtMonth = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short' });
@@ -65,12 +66,21 @@ const fmtDay = (d: string) => new Date(d + 'T12:00:00').getDate();
 
 	<p id="archive-count" class="text-sm text-ink-soft mb-6">Showing all {sorted.length} gatherings</p>
 
+	<nav id="year-rail" class="hidden xl:flex fixed right-6 top-1/2 -translate-y-1/2 z-40 flex-col items-center gap-1" aria-label="Jump to year">
+		{years.map(y => (
+			<button data-rail-year={String(y)} class="rail-year group flex items-center gap-2 py-1.5" title={`Jump to ${y}`}>
+				<span class="rail-label text-[11px] font-bold tracking-widest text-ink-soft opacity-0 group-hover:opacity-100 transition-opacity">{y}</span>
+				<span class="rail-dot block w-2.5 h-2.5 rounded-full border-2 border-ink/40 bg-card transition-all"></span>
+			</button>
+		))}
+	</nav>
+
 	<!-- Timeline -->
 	<div class="relative" id="timeline">
 		<div class="absolute left-[2.35rem] md:left-[3.35rem] top-0 bottom-0 w-0.5 bg-ink/15"></div>
 		<div class="space-y-6">
 			{sorted.map(m => (
-				<article class="meetup-entry relative flex gap-4 md:gap-6" data-year={String(m.year)} data-search={`${m.title} ${m.venue} ${m.speakers.join(' ')}`.toLowerCase()}>
+				<article data-reveal class="meetup-entry relative flex gap-4 md:gap-6" data-year={String(m.year)} data-search={`${m.title} ${m.venue} ${m.speakers.join(' ')}`.toLowerCase()}>
 					<div class="relative z-10 shrink-0 w-[4.7rem] md:w-[6.7rem] flex flex-col items-center">
 						<div class="bg-ink text-paper rounded-xl w-14 h-14 md:w-16 md:h-16 flex flex-col items-center justify-center border-2 border-ink shadow-print-sm">
 							<span class="text-[10px] font-bold uppercase tracking-widest text-chartreuse leading-none">{fmtMonth(m.date)}</span>
@@ -84,6 +94,11 @@ const fmtDay = (d: string) => new Date(d + 'T12:00:00').getDate();
 							{m.attendance && <span class="text-xs font-bold bg-paper-deep border border-ink/20 rounded-full px-2.5 py-1 shrink-0">{m.attendance} attended</span>}
 						</div>
 						<p class="text-sm text-ink-soft mt-1.5">{fmtDate(m.date)}{m.venue && <> · {m.venue}</>}</p>
+						{m.attendance && (
+							<div class="mt-3 h-1.5 rounded-full bg-paper-deep overflow-hidden" title={`${m.attendance} attended`}>
+								<div class="attendance-bar h-full rounded-full bg-cat-data" style={`--bar-w:${Math.round((m.attendance / maxAttendance) * 100)}%`}></div>
+							</div>
+						)}
 						{m.speakers.length > 0 && (
 							<p class="text-sm mt-3 leading-relaxed"><span class="font-semibold text-ink">On stage:</span> <span class="text-ink-soft">{m.speakers.join(', ')}</span></p>
 						)}
@@ -170,5 +185,45 @@ const fmtDay = (d: string) => new Date(d + 'T12:00:00').getDate();
 	if (preset) {
 		searchInput.value = preset;
 		applyFilters();
+	}
+</script>
+
+<script>
+	// Year rail: scroll-spy + jump-to-year (desktop)
+	const railButtons = [...document.querySelectorAll('.rail-year')] as HTMLButtonElement[];
+	const railEntries = [...document.querySelectorAll('.meetup-entry')] as HTMLElement[];
+
+	function setActiveYear(year: string) {
+		railButtons.forEach(b => b.classList.toggle('is-active', b.dataset.railYear === year));
+	}
+
+	if (railButtons.length) {
+		const spy = new IntersectionObserver(entries => {
+			const visible = entries
+				.filter(e => e.isIntersecting)
+				.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+			if (visible.length) {
+				setActiveYear((visible[0].target as HTMLElement).dataset.year ?? '');
+			}
+		}, { rootMargin: '-30% 0px -55% 0px' });
+		railEntries.forEach(e => spy.observe(e));
+
+		railButtons.forEach(btn => {
+			btn.addEventListener('click', () => {
+				const year = btn.dataset.railYear;
+				const target = railEntries.find(e => e.dataset.year === year && e.style.display !== 'none');
+				if (target) {
+					target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+				} else {
+					// Year is filtered out: clear filters, then jump
+					document.querySelector<HTMLButtonElement>('.year-chip[data-year="all"]')?.click();
+					document.getElementById('archive-clear')?.click();
+					requestAnimationFrame(() => {
+						railEntries.find(e => e.dataset.year === year)
+							?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+					});
+				}
+			});
+		});
 	}
 </script>

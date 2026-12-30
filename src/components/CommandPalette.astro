@@ -1,0 +1,160 @@
+---
+import { getCollection } from 'astro:content';
+import meetups from '../data/meetups.json';
+import { speakerNetwork } from '../lib/network';
+
+const base = import.meta.env.BASE_URL;
+const projects = await getCollection('projects');
+const { nodes } = speakerNetwork();
+
+interface Item {
+	kind: 'Project' | 'Person' | 'Gathering' | 'Page';
+	title: string;
+	sub: string;
+	href: string;
+	hay: string;
+}
+
+const items: Item[] = [
+	{ kind: 'Page', title: 'Directory', sub: 'Every project in the ecosystem', href: `${base}directory`, hay: 'directory projects browse all' },
+	{ kind: 'Page', title: 'Meetup Archive', sub: 'Transcripts and recaps since 2024', href: `${base}archive`, hay: 'archive meetup transcripts recaps vancouver ai' },
+	{ kind: 'Page', title: 'People', sub: 'Speakers and builders, indexed', href: `${base}people`, hay: 'people speakers builders network who' },
+	{ kind: 'Page', title: 'Add your project', sub: 'One Markdown file and a pull request', href: `${base}add`, hay: 'add submit project contribute join' },
+	...projects.map(p => ({
+		kind: 'Project' as const,
+		title: p.data.title,
+		sub: `${p.data.category} · ${p.data.author_name}`,
+		href: `${base}projects/${p.id}`,
+		hay: `${p.data.title} ${p.data.category} ${p.data.author_name} ${p.data.tags.join(' ')} ${p.data.description}`.toLowerCase(),
+	})),
+	...nodes.map(n => ({
+		kind: 'Person' as const,
+		title: n.name,
+		sub: `Speaker ×${n.count} — see their gatherings`,
+		href: `${base}archive?speaker=${encodeURIComponent(n.name)}`,
+		hay: `${n.name} speaker`.toLowerCase(),
+	})),
+	...meetups.map(m => ({
+		kind: 'Gathering' as const,
+		title: m.title,
+		sub: `${m.date}${m.venue ? ` · ${m.venue}` : ''}`,
+		href: `${base}archive?q=${encodeURIComponent(m.title)}`,
+		hay: `${m.title} ${m.venue} ${m.speakers.join(' ')} ${m.date}`.toLowerCase(),
+	})),
+];
+---
+
+<div id="palette" class="fixed inset-0 z-[100] hidden" role="dialog" aria-modal="true" aria-label="Search the directory">
+	<div id="palette-backdrop" class="palette-backdrop absolute inset-0 bg-navy-deep/70 backdrop-blur-sm"></div>
+	<div class="relative flex items-start justify-center px-4 pt-[10vh]">
+		<div class="palette-panel w-full max-w-xl bg-card border-2 border-ink rounded-2xl shadow-print-lg overflow-hidden">
+			<div class="flex items-center gap-3 px-5 border-b-2 border-ink/10">
+				<svg class="w-5 h-5 text-ink-soft shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+				<input id="palette-input" type="text" placeholder="Search projects, people, gatherings..."
+					class="w-full py-4 bg-transparent text-lg placeholder:text-ink-soft/50 focus:outline-none" autocomplete="off" spellcheck="false" />
+				<kbd class="shrink-0 text-[11px] font-semibold text-ink-soft border border-ink/25 rounded px-1.5 py-0.5 bg-paper">esc</kbd>
+			</div>
+			<ul id="palette-results" class="max-h-[52vh] overflow-y-auto py-2"></ul>
+			<div class="flex items-center gap-4 px-5 py-2.5 border-t-2 border-ink/10 bg-paper-deep/60 text-[11px] text-ink-soft">
+				<span><kbd class="font-semibold">↑↓</kbd> navigate</span>
+				<span><kbd class="font-semibold">↵</kbd> open</span>
+				<span class="ml-auto font-display italic">Awesome BC + AI</span>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script define:vars={{ items }}>
+	const root = document.getElementById('palette');
+	const input = document.getElementById('palette-input');
+	const list = document.getElementById('palette-results');
+	let results = [];
+	let active = 0;
+	let open = false;
+
+	const KIND_ORDER = ['Project', 'Person', 'Gathering', 'Page'];
+	const KIND_DOT = { Project: '#65a30d', Person: '#6d28d9', Gathering: '#0f766e', Page: '#1d4ed8' };
+
+	function score(item, q) {
+		if (!q) return 1;
+		const title = item.title.toLowerCase();
+		if (title === q) return 100;
+		if (title.startsWith(q)) return 80;
+		if (title.includes(q)) return 60;
+		const words = q.split(/\s+/).filter(Boolean);
+		if (words.every(w => item.hay.includes(w))) return 40;
+		if (item.hay.includes(q)) return 30;
+		return 0;
+	}
+
+	function render() {
+		const q = input.value.trim().toLowerCase();
+		results = items
+			.map(item => ({ item, s: score(item, q) }))
+			.filter(r => r.s > 0)
+			.sort((a, b) => b.s - a.s || KIND_ORDER.indexOf(a.item.kind) - KIND_ORDER.indexOf(b.item.kind))
+			.slice(0, 12)
+			.map(r => r.item);
+		active = Math.min(active, Math.max(0, results.length - 1));
+
+		if (!results.length) {
+			list.innerHTML = '<li class="px-5 py-8 text-center text-ink-soft font-display text-lg">Nothing matches — yet. <span class="text-sm block mt-1">Try a name, a topic, or a year.</span></li>';
+			return;
+		}
+
+		let lastKind = '';
+		list.innerHTML = results.map((item, i) => {
+			const header = item.kind !== lastKind
+				? `<li class="px-5 pt-3 pb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ink-soft">${item.kind}s</li>`
+				: '';
+			lastKind = item.kind;
+			return `${header}<li>
+				<a href="${item.href}" data-idx="${i}" class="palette-row flex items-center gap-3 px-5 py-2.5 ${i === active ? 'bg-chartreuse/50' : ''}">
+					<span class="w-2.5 h-2.5 rounded-full shrink-0 border border-ink/30" style="background:${KIND_DOT[item.kind]}"></span>
+					<span class="min-w-0">
+						<span class="block font-semibold truncate">${item.title}</span>
+						<span class="block text-xs text-ink-soft truncate">${item.sub}</span>
+					</span>
+					${i === active ? '<span class="ml-auto text-ink-soft shrink-0">↵</span>' : ''}
+				</a>
+			</li>`;
+		}).join('');
+
+		list.querySelectorAll('.palette-row').forEach(row => {
+			row.addEventListener('mouseenter', () => { active = Number(row.dataset.idx); render(); });
+		});
+	}
+
+	function show() {
+		open = true;
+		root.classList.remove('hidden');
+		document.body.style.overflow = 'hidden';
+		input.value = '';
+		active = 0;
+		render();
+		requestAnimationFrame(() => input.focus());
+	}
+
+	function hide() {
+		open = false;
+		root.classList.add('hidden');
+		document.body.style.overflow = '';
+	}
+
+	document.addEventListener('keydown', e => {
+		if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+			e.preventDefault();
+			open ? hide() : show();
+			return;
+		}
+		if (!open) return;
+		if (e.key === 'Escape') hide();
+		else if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(active + 1, results.length - 1); render(); }
+		else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(active - 1, 0); render(); }
+		else if (e.key === 'Enter' && results[active]) { location.href = results[active].href; }
+	});
+
+	input.addEventListener('input', () => { active = 0; render(); });
+	document.getElementById('palette-backdrop').addEventListener('click', hide);
+	document.addEventListener('palette:open', show);
+</script>
