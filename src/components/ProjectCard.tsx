@@ -38,6 +38,7 @@ export const CATEGORY_STYLES: Record<string, { text: string; bg: string; soft: s
   'Ecosystem Tooling & Infra': { text: 'text-cat-tool', bg: 'bg-cat-tool', soft: 'bg-cat-tool/10' },
   'Creative & Physical Modalities': { text: 'text-cat-creative', bg: 'bg-cat-creative', soft: 'bg-cat-creative/10' },
   'Learning & Research': { text: 'text-cat-learn', bg: 'bg-cat-learn', soft: 'bg-cat-learn/10' },
+  'Programs & Gatherings': { text: 'text-cat-programs', bg: 'bg-cat-programs', soft: 'bg-cat-programs/10' },
 };
 
 const FALLBACK = { text: 'text-ink-soft', bg: 'bg-ink', soft: 'bg-ink/5' };

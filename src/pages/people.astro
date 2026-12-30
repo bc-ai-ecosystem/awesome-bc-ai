@@ -1,0 +1,197 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
+import meetups from '../data/meetups.json';
+
+const base = import.meta.env.BASE_URL;
+const projects = await getCollection('projects');
+
+interface Session { number: number | null; date: string; title: string; }
+interface PersonProject { id: string; title: string; category: string; }
+interface Person {
+	name: string;
+	sessions: Session[];
+	themes: Set<string>;
+	projects: PersonProject[];
+}
+
+const people = new Map<string, Person>();
+const ensure = (name: string): Person => {
+	if (!people.has(name)) people.set(name, { name, sessions: [], themes: new Set(), projects: [] });
+	return people.get(name)!;
+};
+
+meetups.forEach(m => {
+	m.speakers.forEach(name => {
+		const p = ensure(name);
+		p.sessions.push({ number: m.meetup_number, date: m.date, title: m.title });
+		(m.themes ?? []).forEach(t => p.themes.add(t));
+	});
+});
+
+projects.forEach(proj => {
+	const author = proj.data.author_name;
+	if (author === 'BC + AI Ecosystem') return;
+	ensure(author).projects.push({ id: proj.id, title: proj.data.title, category: proj.data.category });
+});
+
+const all = [...people.values()].sort((a, b) => a.name.localeCompare(b.name));
+const frequent = all.filter(p => p.sessions.length >= 2)
+	.sort((a, b) => b.sessions.length - a.sessions.length || a.name.localeCompare(b.name));
+const speakerCount = all.filter(p => p.sessions.length > 0).length;
+const builderCount = all.filter(p => p.projects.length > 0).length;
+
+const COLORS = ['bg-cat-hack', 'bg-cat-data', 'bg-cat-tool', 'bg-cat-creative', 'bg-cat-learn', 'bg-cat-programs'];
+const colorFor = (name: string) => COLORS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % COLORS.length];
+const initials = (name: string) => name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', year: 'numeric' });
+const archiveLink = (name: string) => `${base}archive?speaker=${encodeURIComponent(name)}`;
+---
+
+<Layout title="People" description="The people of the BC + AI ecosystem: meetup speakers and project builders, indexed from the open archive.">
+	<div class="mb-10 max-w-3xl">
+		<p class="text-[11px] font-bold uppercase tracking-[0.2em] text-chartreuse-ink mb-3">Who's building this</p>
+		<h1 class="font-display font-black text-4xl md:text-6xl tracking-tight mb-4">People</h1>
+		<p class="text-lg text-ink-soft leading-relaxed">
+			Every speaker from the meetup archive and every builder in the directory, in one index.
+			This is the ecosystem's real asset: not the projects, the people who keep showing up to make them.
+		</p>
+	</div>
+
+	<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+		{[
+			{ value: String(all.length), label: 'people indexed' },
+			{ value: String(speakerCount), label: 'meetup speakers' },
+			{ value: String(builderCount), label: 'project builders' },
+			{ value: String(meetups.length), label: 'gatherings archived' },
+		].map(s => (
+			<div class="bg-card border-2 border-ink rounded-xl p-5 shadow-print-sm">
+				<div class="font-display font-black text-3xl md:text-4xl">{s.value}</div>
+				<div class="text-xs uppercase tracking-widest text-ink-soft mt-1">{s.label}</div>
+			</div>
+		))}
+	</div>
+
+	{frequent.length > 0 && (
+		<section class="mb-14">
+			<h2 class="font-display font-black text-2xl md:text-3xl tracking-tight mb-2">Frequent voices</h2>
+			<p class="text-ink-soft mb-6">On stage more than once. The through-line of the community.</p>
+			<div class="flex flex-wrap gap-3">
+				{frequent.map(p => (
+					<a href={archiveLink(p.name)} class="inline-flex items-center gap-2.5 bg-navy text-paper border-2 border-ink rounded-full pl-1.5 pr-4 py-1.5 shadow-print-sm hover:bg-navy-deep transition-colors">
+						<span class={`w-8 h-8 rounded-full ${colorFor(p.name)} text-white flex items-center justify-center text-xs font-bold border border-paper/40`}>{initials(p.name)}</span>
+						<span class="font-semibold text-sm">{p.name}</span>
+						<span class="text-chartreuse text-xs font-bold">×{p.sessions.length}</span>
+					</a>
+				))}
+			</div>
+		</section>
+	)}
+
+	<section>
+		<div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+			<div>
+				<h2 class="font-display font-black text-2xl md:text-3xl tracking-tight">Everyone, A to Z</h2>
+				<p id="people-count" class="text-ink-soft mt-1">Showing all {all.length} people</p>
+			</div>
+			<input id="people-search" type="text" placeholder="Search by name, theme or project..."
+				class="w-full md:w-80 bg-white border-2 border-ink/50 rounded-lg px-4 py-2.5 text-ink placeholder:text-ink-soft/50 focus:outline-none focus:border-ink focus:ring-2 focus:ring-chartreuse/60 transition-all" />
+		</div>
+
+		<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+			{all.map(p => (
+				<article class="person-card bg-card border-2 border-ink rounded-xl p-5 shadow-print-sm flex flex-col"
+					data-search={`${p.name} ${[...p.themes].join(' ')} ${p.projects.map(x => x.title).join(' ')}`.toLowerCase()}>
+					<div class="flex items-center gap-3 mb-3">
+						<span class={`w-11 h-11 shrink-0 rounded-full ${colorFor(p.name)} text-white flex items-center justify-center font-display font-black border-2 border-ink`}>{initials(p.name)}</span>
+						<div class="min-w-0">
+							<h3 class="font-display font-bold text-lg leading-tight truncate">{p.name}</h3>
+							<p class="text-xs text-ink-soft">
+								{p.sessions.length > 0 && <span>Speaker ×{p.sessions.length}</span>}
+								{p.sessions.length > 0 && p.projects.length > 0 && <span> · </span>}
+								{p.projects.length > 0 && <span>{p.projects.length} {p.projects.length === 1 ? 'project' : 'projects'}</span>}
+							</p>
+						</div>
+					</div>
+
+					{p.sessions.length > 0 && (
+						<ul class="text-sm space-y-1.5 mb-3">
+							{p.sessions.slice(0, 3).map(s => (
+								<li class="flex gap-2">
+									<span class="text-chartreuse-ink font-bold shrink-0">{s.number ? `#${s.number}` : '·'}</span>
+									<span class="text-ink-soft"><span class="text-ink">{s.title}</span> <span class="whitespace-nowrap">({fmtDate(s.date)})</span></span>
+								</li>
+							))}
+							{p.sessions.length > 3 && <li class="text-ink-soft text-xs pl-6">+{p.sessions.length - 3} more</li>}
+						</ul>
+					)}
+
+					{p.projects.length > 0 && (
+						<ul class="text-sm space-y-1.5 mb-3">
+							{p.projects.map(x => (
+								<li>
+									<a href={`${base}projects/${x.id}`} class="font-semibold text-chartreuse-ink hover:underline">{x.title}</a>
+									<span class="text-ink-soft text-xs"> · {x.category}</span>
+								</li>
+							))}
+						</ul>
+					)}
+
+					{p.themes.size > 0 && (
+						<div class="flex flex-wrap gap-1.5 mb-4">
+							{[...p.themes].slice(0, 4).map(t => (
+								<span class="px-2 py-0.5 text-[11px] rounded-full bg-paper-deep border border-ink/15 text-ink-soft">{t}</span>
+							))}
+						</div>
+					)}
+
+					{p.sessions.length > 0 && (
+						<a href={archiveLink(p.name)} class="mt-auto text-sm font-semibold text-ink hover:text-chartreuse-ink transition-colors">
+							See their gatherings →
+						</a>
+					)}
+				</article>
+			))}
+		</div>
+
+		<p id="people-empty" class="hidden text-center text-ink-soft py-16">
+			Nobody matches that search yet. <button id="people-clear" class="font-semibold text-chartreuse-ink hover:underline">Clear it</button> — or come to a meetup and get on this list.
+		</p>
+	</section>
+
+	<section class="mt-16 bg-navy-deep text-paper border-2 border-ink rounded-2xl p-8 md:p-10 shadow-print">
+		<h2 class="font-display font-black text-2xl md:text-3xl tracking-tight mb-3">Not on this list?</h2>
+		<p class="text-paper/80 leading-relaxed max-w-2xl mb-6">
+			Speak at a meetup, ship something for a hackathon, or add your project to the directory.
+			The index builds itself from the open archive — show up in the work and you show up here.
+		</p>
+		<a href={`${base}add`} class="inline-block bg-chartreuse text-ink font-bold px-6 py-3 rounded-lg border-2 border-ink hover:bg-paper transition-colors">Add your project</a>
+	</section>
+</Layout>
+
+<script>
+	const searchInput = document.getElementById('people-search') as HTMLInputElement;
+	const cards = [...document.querySelectorAll('.person-card')] as HTMLElement[];
+	const countEl = document.getElementById('people-count')!;
+	const emptyEl = document.getElementById('people-empty')!;
+
+	function applyFilter() {
+		const q = searchInput.value.trim().toLowerCase();
+		let shown = 0;
+		cards.forEach(c => {
+			const show = !q || (c.dataset.search ?? '').includes(q);
+			c.style.display = show ? '' : 'none';
+			if (show) shown++;
+		});
+		countEl.textContent = shown === cards.length
+			? `Showing all ${cards.length} people`
+			: `Showing ${shown} of ${cards.length} people`;
+		emptyEl.classList.toggle('hidden', shown !== 0);
+	}
+
+	searchInput.addEventListener('input', applyFilter);
+	document.getElementById('people-clear')?.addEventListener('click', () => {
+		searchInput.value = '';
+		applyFilter();
+	});
+</script>

@@ -19,6 +19,7 @@
   --color-cat-tool: #c2410c;
   --color-cat-creative: #6d28d9;
   --color-cat-learn: #b45309;
+  --color-cat-programs: #1d4ed8;
 
   /* Legacy names kept so older components keep working */
   --color-brand-primary: #65a30d;

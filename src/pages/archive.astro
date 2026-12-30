@@ -163,4 +163,12 @@ const fmtDay = (d: string) => new Date(d + 'T12:00:00').getDate();
 		searchInput.value = '';
 		applyFilters();
 	});
+
+	// Deep links from the People index: /archive?speaker=Name
+	const params = new URLSearchParams(location.search);
+	const preset = params.get('speaker') ?? params.get('q');
+	if (preset) {
+		searchInput.value = preset;
+		applyFilters();
+	}
 </script>
