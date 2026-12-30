@@ -5,7 +5,7 @@ import '../styles/global.css';
 interface Props {
 	title: string;
 	description?: string;
-	category?: 'Hackathons & Sprints' | 'Open Data & Community Archives' | 'Ecosystem Tooling & Infra' | 'Creative & Physical Modalities' | 'Learning & Research' | undefined;
+	category?: 'Hackathons & Sprints' | 'Open Data & Community Archives' | 'Ecosystem Tooling & Infra' | 'Creative & Physical Modalities' | 'Learning & Research' | 'Programs & Gatherings' | undefined;
 }
 
 const { title, description, category } = Astro.props;
@@ -17,6 +17,7 @@ const catBar: Record<string, string> = {
 	'Ecosystem Tooling & Infra': 'bg-cat-tool',
 	'Creative & Physical Modalities': 'bg-cat-creative',
 	'Learning & Research': 'bg-cat-learn',
+	'Programs & Gatherings': 'bg-cat-programs',
 };
 ---
 
@@ -44,6 +45,7 @@ const catBar: Record<string, string> = {
 				<nav class="flex items-center gap-2 sm:gap-5 text-sm font-medium">
 					<a href={`${base}directory`} data-astro-reload class="text-paper/85 hover:text-chartreuse transition-colors px-1 py-1">Directory</a>
 					<a href={`${base}archive`} data-astro-reload class="text-paper/85 hover:text-chartreuse transition-colors px-1 py-1">Meetup Archive</a>
+					<a href={`${base}people`} data-astro-reload class="text-paper/85 hover:text-chartreuse transition-colors px-1 py-1">People</a>
 					<a href={`${base}add`} data-astro-reload class="bg-chartreuse text-ink font-semibold px-3.5 py-1.5 rounded-full hover:bg-paper transition-colors">Add Project</a>
 				</nav>
 			</div>

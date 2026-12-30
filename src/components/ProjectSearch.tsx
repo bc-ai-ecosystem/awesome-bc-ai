@@ -32,7 +32,7 @@ interface ProjectSearchProps {
   projects: Project[];
 }
 
-const CATEGORIES = ['All', 'Hackathons & Sprints', 'Open Data & Community Archives', 'Ecosystem Tooling & Infra', 'Creative & Physical Modalities', 'Learning & Research'];
+const CATEGORIES = ['All', 'Hackathons & Sprints', 'Open Data & Community Archives', 'Ecosystem Tooling & Infra', 'Creative & Physical Modalities', 'Learning & Research', 'Programs & Gatherings'];
 
 export default function ProjectSearch({ projects }: ProjectSearchProps) {
   const [searchTerm, setSearchTerm] = useState('');

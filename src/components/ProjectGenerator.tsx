@@ -155,6 +155,7 @@ export default function ProjectGenerator({ existingTags = [], existingEvents = [
       case 'Open Data & Community Archives': return 'text-accent-ethical border-accent-ethical';
       case 'Ecosystem Tooling & Infra': return 'text-accent-tooling border-accent-tooling';
       case 'Learning & Research': return 'text-cat-learn border-cat-learn';
+      case 'Programs & Gatherings': return 'text-cat-programs border-cat-programs';
       default: return 'text-ink-soft border-ink/30';
     }
   };
@@ -381,6 +382,7 @@ export default function ProjectGenerator({ existingTags = [], existingEvents = [
                 <option value="Ecosystem Tooling & Infra">Ecosystem Tooling & Infra</option>
                 <option value="Creative & Physical Modalities">Creative & Physical Modalities</option>
                 <option value="Learning & Research">Learning & Research</option>
+                <option value="Programs & Gatherings">Programs & Gatherings</option>
               </select>
             </div>
             <div>
