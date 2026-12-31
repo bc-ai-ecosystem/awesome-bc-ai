@@ -90,6 +90,16 @@ const catBar: Record<string, string> = {
 				Built in the open by the BC + AI community. Content lives in GitHub as Markdown — fork it, fix it, add yours.
 			</div>
 		</footer>
+		<div id="lightbox" class="fixed inset-0 z-[110] hidden" role="dialog" aria-modal="true" aria-label="Photo viewer">
+			<div id="lightbox-backdrop" class="lightbox-backdrop absolute inset-0 bg-navy-deep/92 backdrop-blur-sm"></div>
+			<figure class="relative h-full flex flex-col items-center justify-center px-4 py-10 pointer-events-none">
+				<img id="lightbox-img" class="lightbox-img max-h-[78vh] max-w-full rounded-lg border-2 border-paper/30 shadow-print-lg object-contain pointer-events-auto" alt="" />
+				<figcaption id="lightbox-caption" class="mt-4 text-paper/85 text-sm font-medium text-center max-w-xl"></figcaption>
+			</figure>
+			<button id="lightbox-close" class="absolute top-5 right-5 w-10 h-10 rounded-full border-2 border-paper/40 text-paper text-lg hover:border-chartreuse hover:text-chartreuse transition-colors" aria-label="Close photo viewer">✕</button>
+			<button id="lightbox-prev" class="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full border-2 border-paper/40 text-paper text-xl hover:border-chartreuse hover:text-chartreuse transition-colors" aria-label="Previous photo">←</button>
+			<button id="lightbox-next" class="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full border-2 border-paper/40 text-paper text-xl hover:border-chartreuse hover:text-chartreuse transition-colors" aria-label="Next photo">→</button>
+		</div>
 		<CommandPalette />
 		<script>
 			// Reveal-on-scroll engine (idempotent; re-runs after view transitions)
@@ -115,6 +125,73 @@ const catBar: Record<string, string> = {
 			document.getElementById('palette-open')?.addEventListener('click', () => {
 				document.dispatchEvent(new CustomEvent('palette:open'));
 			});
+
+			// Lightbox for [data-lightbox] photos, grouped by data-lightbox-group
+			const lb = document.getElementById('lightbox')!;
+			const lbImg = document.getElementById('lightbox-img') as HTMLImageElement;
+			const lbCaption = document.getElementById('lightbox-caption')!;
+			let lbItems: { full: string; caption: string }[] = [];
+			let lbIndex = 0;
+
+			function lbShow(i: number) {
+				lbIndex = (i + lbItems.length) % lbItems.length;
+				lbImg.src = lbItems[lbIndex].full;
+				lbImg.alt = lbItems[lbIndex].caption;
+				lbCaption.textContent = lbItems[lbIndex].caption;
+				lbImg.classList.remove('lightbox-img');
+				void lbImg.offsetWidth;
+				lbImg.classList.add('lightbox-img');
+			}
+			function lbOpen(trigger: HTMLElement) {
+				const group = trigger.dataset.lightboxGroup;
+				const all = [...document.querySelectorAll<HTMLElement>('[data-lightbox]')]
+					.filter(el => !group || el.dataset.lightboxGroup === group);
+				const seen = new Set<string>();
+				lbItems = all
+					.map(el => ({ full: el.dataset.full ?? '', caption: el.dataset.caption ?? '' }))
+					.filter(item => item.full && !seen.has(item.full) && seen.add(item.full));
+				lb.classList.remove('hidden');
+				document.body.style.overflow = 'hidden';
+				lbShow(Math.max(0, lbItems.findIndex(item => item.full === trigger.dataset.full)));
+			}
+			function lbClose() {
+				lb.classList.add('hidden');
+				document.body.style.overflow = '';
+			}
+			document.addEventListener('click', e => {
+				const trigger = (e.target as HTMLElement).closest<HTMLElement>('[data-lightbox]');
+				if (trigger) lbOpen(trigger);
+			});
+			document.getElementById('lightbox-backdrop')?.addEventListener('click', lbClose);
+			document.getElementById('lightbox-close')?.addEventListener('click', lbClose);
+			document.getElementById('lightbox-prev')?.addEventListener('click', () => lbShow(lbIndex - 1));
+			document.getElementById('lightbox-next')?.addEventListener('click', () => lbShow(lbIndex + 1));
+			document.addEventListener('keydown', e => {
+				if (lb.classList.contains('hidden')) return;
+				if (e.key === 'Escape') lbClose();
+				else if (e.key === 'ArrowLeft') lbShow(lbIndex - 1);
+				else if (e.key === 'ArrowRight') lbShow(lbIndex + 1);
+			});
+
+			// Subtle parallax for photo bands
+			const parallaxImgs = [...document.querySelectorAll<HTMLElement>('img.parallax')];
+			if (parallaxImgs.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+				let pTicking = false;
+				const pUpdate = () => {
+					pTicking = false;
+					const vh = window.innerHeight;
+					parallaxImgs.forEach(img => {
+						const rect = img.parentElement!.getBoundingClientRect();
+						if (rect.bottom < 0 || rect.top > vh) return;
+						const progress = (rect.top + rect.height / 2 - vh / 2) / vh;
+						img.style.transform = `translateY(${progress * -26}px)`;
+					});
+				};
+				window.addEventListener('scroll', () => {
+					if (!pTicking) { pTicking = true; requestAnimationFrame(pUpdate); }
+				}, { passive: true });
+				pUpdate();
+			}
 		</script>
 	</body>
 </html>

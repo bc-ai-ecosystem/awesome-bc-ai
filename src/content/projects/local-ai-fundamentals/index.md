@@ -4,6 +4,7 @@ description: "A hands-on course on running and training AI on your own hardware,
 author_name: "BC + AI Ecosystem"
 demo_url: "https://bc-ai.ca/certification/local-ai-fundamentals"
 project_start_date: "2026-11"
+image: "./cover.webp"
 category: "Programs & Gatherings"
 tags: ["course", "local-ai", "training", "hands-on"]
 ---

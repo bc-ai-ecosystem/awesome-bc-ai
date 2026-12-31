@@ -1,6 +1,9 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import meetups from '../data/meetups.json';
+import { PHOTOS } from '../data/photos';
+
+const base = import.meta.env.BASE_URL;
 
 const sorted = [...meetups].sort((a, b) => b.date.localeCompare(a.date));
 const years = [...new Set(meetups.map(m => m.year))].sort((a, b) => b - a);
@@ -34,6 +37,11 @@ const fmtDay = (d: string) => new Date(d + 'T12:00:00').getDate();
 			<div><dd class="font-display font-black text-3xl">{totalAttendance.toLocaleString()}+</dd><dt class="text-xs uppercase tracking-widest text-ink-soft">recorded attendance</dt></div>
 		</dl>
 	</header>
+
+	<button type="button" data-lightbox data-lightbox-group="bands" data-caption={PHOTOS['demo-room'].caption} data-full={`${base}${PHOTOS['demo-room'].src}`} class="photo-band block w-full h-56 md:h-72 rounded-3xl border-2 border-ink shadow-print mb-12 text-left" data-reveal="wipe" aria-label="Enlarge photo">
+		<img src={`${base}${PHOTOS['demo-room'].src}`} alt={PHOTOS['demo-room'].caption} loading="lazy" class="parallax saturate-[0.88]" />
+		<span class="absolute bottom-3 left-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-paper bg-navy-deep/70 rounded-full px-3 py-1">{PHOTOS['demo-room'].caption}</span>
+	</button>
 
 	<!-- Controls -->
 	<div class="mb-4 flex flex-col lg:flex-row gap-4 lg:items-center">

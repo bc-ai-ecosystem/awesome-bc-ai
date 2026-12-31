@@ -3,6 +3,7 @@ title: "AI Film Club"
 description: "Monthly screenings and conversation about AI cinema, hosted by Kevin Friel at the Multimodal Media Lab in Gastown."
 author_name: "Kevin Friel"
 project_start_date: "2026-09"
+image: "./cover.webp"
 category: "Programs & Gatherings"
 tags: ["film", "screening", "community", "gastown"]
 ---

@@ -4,6 +4,7 @@ description: "Mind, Artificial Intelligence, & Consciousness: BC + AI's reading 
 author_name: "BC + AI Ecosystem"
 github_repo: "https://github.com/bc-ai-ecosystem/mac-website"
 demo_url: "https://mac.bc-ai.ca"
+image: "./cover.webp"
 category: "Programs & Gatherings"
 tags: ["consciousness", "philosophy", "reading-group"]
 ---

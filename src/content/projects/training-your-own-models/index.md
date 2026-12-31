@@ -6,6 +6,7 @@ author_github: "MrScripty"
 github_repo: "https://github.com/bc-ai-ecosystem/training-your-own-models"
 demo_url: "https://mrscripty.github.io/training-your-own-models/"
 project_start_date: "2026-10"
+image: "./cover.webp"
 category: "Learning & Research"
 tags: ["book", "ml-training", "local-ai"]
 ---

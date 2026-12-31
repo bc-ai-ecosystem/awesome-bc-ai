@@ -4,6 +4,7 @@ description: "Keynote transcript and recap on Indigenous AI and data sovereignty
 author_name: "BC + AI Ecosystem"
 github_repo: "https://github.com/bc-ai-ecosystem/vancouver-ai"
 project_start_date: "2024-12"
+image: "./cover.webp"
 category: "Open Data & Community Archives"
 tags: ["keynote", "indigenous-ai", "transcript"]
 ---

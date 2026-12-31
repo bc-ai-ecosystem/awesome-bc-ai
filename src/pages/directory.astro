@@ -2,6 +2,9 @@
 import Layout from '../layouts/Layout.astro';
 import ProjectSearch from '../components/ProjectSearch';
 import { getCollection } from 'astro:content';
+import { PHOTOS } from '../data/photos';
+
+const base = import.meta.env.BASE_URL;
 
 const projects = await getCollection('projects');
 ---
@@ -15,6 +18,11 @@ const projects = await getCollection('projects');
 			Filter by field, search, or browse the timeline.
 		</p>
 	</div>
+
+	<button type="button" data-lightbox data-lightbox-group="bands" data-caption={PHOTOS['futureproof-audience'].caption} data-full={`${base}${PHOTOS['futureproof-audience'].src}`} class="photo-band block w-full h-40 md:h-52 rounded-3xl border-2 border-ink shadow-print mb-12 text-left" data-reveal="wipe" aria-label="Enlarge photo">
+		<img src={`${base}${PHOTOS['futureproof-audience'].src}`} alt={PHOTOS['futureproof-audience'].caption} loading="lazy" class="parallax saturate-[0.88]" />
+		<span class="absolute bottom-3 left-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-paper bg-navy-deep/70 rounded-full px-3 py-1">{PHOTOS['futureproof-audience'].caption}</span>
+	</button>
 
 	<ProjectSearch client:load projects={projects} />
 </Layout>
