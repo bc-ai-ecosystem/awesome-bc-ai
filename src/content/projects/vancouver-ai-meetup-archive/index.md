@@ -4,6 +4,7 @@ description: "20 meetup transcripts, 17 recaps and machine-readable JSON indexes
 author_name: "BC + AI Ecosystem"
 github_repo: "https://github.com/bc-ai-ecosystem/vancouver-ai"
 project_start_date: "2024-02"
+image: "./cover.webp"
 category: "Open Data & Community Archives"
 tags: ["transcripts", "open-data", "meetups", "community"]
 ---

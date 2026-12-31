@@ -4,6 +4,7 @@ description: "Got AI quota about to expire? Spend it on real BC + AI work: a pub
 author_name: "BC + AI Ecosystem"
 github_repo: "https://github.com/bc-ai-ecosystem/bcai-community-tokens"
 project_start_date: "2026-12"
+image: "./cover.webp"
 category: "Ecosystem Tooling & Infra"
 tags: ["agents", "volunteering", "task-board", "open-source"]
 ---

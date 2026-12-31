@@ -6,6 +6,7 @@ author_github: "WalksWithASwagger"
 github_repo: "https://github.com/bc-ai-ecosystem/isaca-ai-vs-human"
 demo_url: "https://isaca-ai-vs-human.vercel.app/"
 project_start_date: "2026-10"
+image: "./cover.webp"
 category: "Creative & Physical Modalities"
 tags: ["cybersecurity", "interactive", "live-event", "isaca"]
 ---

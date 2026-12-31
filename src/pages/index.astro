@@ -3,6 +3,8 @@ import Layout from '../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
 import ProjectCard from '../components/ProjectCard';
 import Constellation from '../components/Constellation.astro';
+import FilmStrip from '../components/FilmStrip.astro';
+import { PHOTOS, POLAROIDS, CATEGORY_PHOTOS } from '../data/photos';
 import meetups from '../data/meetups.json';
 
 const projects = await getCollection('projects');
@@ -54,6 +56,14 @@ const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-
 	<section class="relative overflow-hidden rounded-3xl bg-navy-deep text-paper px-6 py-16 md:px-14 md:py-20 mb-6 border-2 border-ink shadow-print-lg">
 		<div class="absolute inset-0 opacity-[0.08]" style="background-image: radial-gradient(circle at 1.5px 1.5px, #c9f158 1.5px, transparent 0); background-size: 26px 26px;"></div>
 		<Constellation />
+		<div class="polaroid-stack absolute right-10 xl:right-16 top-1/2 -translate-y-[58%] z-[5] hidden lg:block w-64 h-72" aria-hidden="true">
+			{POLAROIDS.map((id, i) => (
+				<figure class="polaroid w-60" style={`transform: rotate(${[-6, 2, 7][i]}deg) translate(${[-14, 0, 14][i]}px, ${[6, -8, 4][i]}px); z-index:${i}`}>
+					<img src={`${base}${PHOTOS[id].src}`} alt="" class="w-full h-44" loading="eager" />
+					<figcaption>{PHOTOS[id].caption}</figcaption>
+				</figure>
+			))}
+		</div>
 		<a href={`${base}people`} class="absolute bottom-4 right-5 z-10 hidden md:inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-paper/60 hover:text-chartreuse transition-colors">
 			<span class="w-1.5 h-1.5 rounded-full bg-chartreuse animate-pulse"></span>
 			The speaker network, live — {speakers.size} voices
@@ -86,20 +96,9 @@ const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-
 		</div>
 	</section>
 
-	<!-- TICKER -->
-	<div class="marquee relative overflow-hidden rounded-full bg-chartreuse border-2 border-ink py-2.5 mb-14 shadow-print-sm" aria-hidden="true">
-		<div class="marquee-track">
-			{[0, 1].map(copy => (
-				<div class="flex shrink-0 items-center">
-					{tickerItems.map(item => (
-						<span class="flex items-center text-sm font-semibold text-ink whitespace-nowrap">
-							<span class="px-5">{item}</span>
-							<span class="text-ink/50">✦</span>
-						</span>
-					))}
-				</div>
-			))}
-		</div>
+	<!-- FILM STRIP -->
+	<div class="mb-14" data-reveal>
+		<FilmStrip />
 	</div>
 
 	<!-- FEATURED -->
@@ -110,8 +109,9 @@ const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-
 		</div>
 		<div class="grid md:grid-cols-2 gap-6">
 			{featured.map((p, i) => p && (
-				<a href={`${base}projects/${p.id}`} data-reveal style={`--reveal-delay:${i * 110}ms`} class="sheen group block rounded-2xl border-2 border-ink bg-navy text-paper p-7 md:p-9 transition-all hover:shadow-print-lg hover:-translate-y-0.5 relative overflow-hidden">
-					<div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 1.5px 1.5px, #fffdf6 1.5px, transparent 0); background-size: 20px 20px;"></div>
+				<a href={`${base}projects/${p.id}`} data-reveal style={`--reveal-delay:${i * 110}ms`} class="sheen group block rounded-2xl border-2 border-ink bg-navy text-paper p-7 md:p-9 transition-all hover:shadow-print-lg hover:-translate-y-0.5 relative overflow-hidden min-h-[280px] flex flex-col justify-end">
+					{p.data.image && <img src={p.data.image.src} alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover opacity-55 group-hover:opacity-70 group-hover:scale-[1.03] transition-all duration-700" />}
+					<div class="absolute inset-0 bg-gradient-to-t from-navy-deep via-navy-deep/55 to-transparent"></div>
 					<div class="relative">
 						<p class="text-chartreuse text-[11px] font-bold uppercase tracking-[0.18em] mb-3">{p.data.category}</p>
 						<h3 class="font-display font-semibold text-3xl leading-tight mb-3 group-hover:underline decoration-chartreuse decoration-2 underline-offset-4">{p.data.title}</h3>
@@ -130,13 +130,19 @@ const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-
 			{categories.map((c, i) => {
 				const count = projects.filter(p => p.data.category === c.name).length;
 				return (
-					<a href={`${base}directory?category=${encodeURIComponent(c.name)}`} data-reveal style={`--reveal-delay:${i * 70}ms`} class="card-lift group block bg-card border-2 border-ink rounded-xl p-6">
+					<a href={`${base}directory?category=${encodeURIComponent(c.name)}`} data-reveal style={`--reveal-delay:${i * 70}ms`} class="card-lift group block bg-card border-2 border-ink rounded-xl overflow-hidden">
+						<div class="relative h-32 overflow-hidden border-b-2 border-ink">
+							<img src={`${base}${PHOTOS[CATEGORY_PHOTOS[c.name]].src}`} alt={PHOTOS[CATEGORY_PHOTOS[c.name]].caption} loading="lazy" class="w-full h-full object-cover saturate-[0.85] group-hover:saturate-100 group-hover:scale-105 transition-all duration-700" />
+							<span class="absolute top-2.5 right-3 font-display font-black text-2xl text-paper drop-shadow-[1px_1px_0_rgba(13,27,46,0.8)]">{count}</span>
+						</div>
+						<div class="p-6 pt-5">
 						<div class="flex items-center justify-between mb-3">
 							<span class={`w-3.5 h-3.5 rounded-full border border-ink/30 ${c.dot}`}></span>
-							<span class="font-display font-black text-2xl text-ink/25 group-hover:text-ink transition-colors">{count}</span>
+							<span class="text-xs font-bold uppercase tracking-widest text-ink-soft">{count} {count === 1 ? 'entry' : 'entries'}</span>
 						</div>
 						<h3 class={`font-display font-semibold text-xl leading-snug mb-2 ${c.text}`}>{c.name}</h3>
 						<p class="text-sm text-ink-soft leading-relaxed">{c.blurb}</p>
+						</div>
 					</a>
 				);
 			})}
@@ -169,11 +175,16 @@ const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-
 			<a href={`${base}archive`} class="px-5 py-2.5 rounded-lg bg-ink text-paper font-semibold hover:bg-navy transition-colors shrink-0">Open the archive →</a>
 		</div>
 		<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-			{recentMeetups.map(m => (
-				<a href={`${base}archive`} class="block bg-card border-2 border-ink/70 rounded-xl p-5 hover:border-ink hover:shadow-print-sm transition-all">
+			{recentMeetups.map((m, i) => (
+				<a href={`${base}archive`} data-reveal style={`--reveal-delay:${i * 80}ms`} class="card-lift block bg-card border-2 border-ink/70 rounded-xl overflow-hidden hover:border-ink">
+					<div class="h-28 overflow-hidden border-b-2 border-ink/70">
+						<img src={`${base}${PHOTOS[['squatchy-group', 'stage-hands', 'demo-room', 'meetup-mingling'][i % 4]].src}`} alt="" loading="lazy" class="w-full h-full object-cover saturate-[0.85] hover:saturate-100 transition-all duration-500" />
+					</div>
+					<div class="p-5">
 					<p class="text-xs font-bold uppercase tracking-widest text-cat-data">{fmtDate(m.date)}</p>
 					<h3 class="font-display font-semibold text-lg leading-snug mt-2 mb-3">{m.title}</h3>
 					<p class="text-xs text-ink-soft">{m.speakers.length} speakers · {m.transcripts.length} transcript{m.transcripts.length !== 1 ? 's' : ''}{m.recaps.length ? ` · ${m.recaps.length} recap${m.recaps.length !== 1 ? 's' : ''}` : ''}</p>
+					</div>
 				</a>
 			))}
 		</div>
@@ -197,11 +208,15 @@ const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-
 	</section>
 
 	<!-- MANIFESTO -->
-	<section class="mb-16 max-w-4xl mx-auto text-center px-2">
+	<section class="photo-band mb-16 rounded-3xl border-2 border-ink shadow-print" data-reveal="wipe">
+		<img src={`${base}${PHOTOS['film-club-courtyard'].src}`} alt={PHOTOS['film-club-courtyard'].caption} loading="lazy" class="parallax saturate-[0.8]" />
+		<div class="absolute inset-0 bg-paper/88"></div>
+		<div class="relative max-w-4xl mx-auto text-center px-6 py-16 md:py-20">
 		<p id="manifesto" class="font-display text-2xl md:text-[2rem] leading-snug font-semibold">
 			{manifestoWords.map(w => <span class="manifesto-word">{w} </span>)}
 		</p>
 		<p class="mt-4 text-sm uppercase tracking-widest text-ink-soft">The BC + AI way</p>
+		</div>
 	</section>
 
 	<!-- DISCORD CTA -->

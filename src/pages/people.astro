@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
 import meetups from '../data/meetups.json';
 import { speakerNetwork } from '../lib/network';
+import { PHOTOS } from '../data/photos';
 
 const network = speakerNetwork();
 
@@ -60,6 +61,11 @@ const archiveLink = (name: string) => `${base}archive?speaker=${encodeURICompone
 			This is the ecosystem's real asset: not the projects, the people who keep showing up to make them.
 		</p>
 	</div>
+
+	<button type="button" data-lightbox data-lightbox-group="bands" data-caption={PHOTOS['after-the-show'].caption} data-full={`${base}${PHOTOS['after-the-show'].src}`} class="photo-band block w-full h-56 md:h-72 rounded-3xl border-2 border-ink shadow-print mb-12 text-left" data-reveal="wipe" aria-label="Enlarge photo">
+		<img src={`${base}${PHOTOS['after-the-show'].src}`} alt={PHOTOS['after-the-show'].caption} loading="lazy" class="parallax saturate-[0.88]" />
+		<span class="absolute bottom-3 left-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-paper bg-navy-deep/70 rounded-full px-3 py-1">{PHOTOS['after-the-show'].caption}</span>
+	</button>
 
 	<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
 		{[

@@ -4,6 +4,7 @@ description: "BC + AI's flagship festival of AI: three days of talks, demos and 
 author_name: "Kris Krüg"
 author_github: "WalksWithASwagger"
 project_start_date: "2026-10"
+image: "./cover.webp"
 category: "Programs & Gatherings"
 tags: ["festival", "conference", "community", "vancouver"]
 ---

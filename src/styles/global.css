@@ -262,3 +262,77 @@ body {
   opacity: 1;
   color: var(--color-ink);
 }
+
+/* ---------- Photography layer ---------- */
+
+/* Polaroid stack in the hero */
+.polaroid {
+  position: absolute;
+  background: var(--color-card);
+  padding: 0.45rem 0.45rem 1.6rem;
+  border: 1px solid rgba(13, 27, 46, 0.25);
+  box-shadow: 6px 8px 24px rgba(0, 0, 0, 0.45);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.polaroid img {
+  display: block;
+  object-fit: cover;
+}
+.polaroid figcaption {
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: 0.28rem;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.polaroid-stack:hover .polaroid:nth-child(1) { transform: rotate(-9deg) translate(-16px, -6px); }
+.polaroid-stack:hover .polaroid:nth-child(2) { transform: rotate(2deg) translateY(-12px); }
+.polaroid-stack:hover .polaroid:nth-child(3) { transform: rotate(10deg) translate(16px, -4px); }
+
+/* Photo band parallax: inner img is taller than the band and drifts */
+.photo-band {
+  position: relative;
+  overflow: hidden;
+}
+.photo-band img.parallax {
+  position: absolute;
+  inset: -12% 0;
+  width: 100%;
+  height: 124%;
+  object-fit: cover;
+  will-change: transform;
+}
+
+/* Image wipe reveal */
+[data-reveal="wipe"] {
+  opacity: 1;
+  transform: none;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 1s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+[data-reveal="wipe"].is-revealed {
+  clip-path: inset(0 0 0 0);
+}
+
+/* Lightbox */
+.lightbox-backdrop {
+  animation: palette-fade 0.2s ease both;
+}
+.lightbox-img {
+  animation: palette-pop 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .polaroid { transition: none; }
+  [data-reveal="wipe"] { clip-path: none; transition: none; }
+}
+@media (scripting: none) {
+  [data-reveal="wipe"] { clip-path: none; }
+}

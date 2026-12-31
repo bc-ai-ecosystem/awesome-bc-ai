@@ -3,6 +3,7 @@ title: "Responsible AI Professional (RAP)"
 description: "BC + AI's certification for practitioners who want to ship AI responsibly: four live sessions, small cohorts, real governance frameworks."
 author_name: "BC + AI Ecosystem"
 demo_url: "https://bc-ai.ca/certification/responsible-ai-professional"
+image: "./cover.webp"
 category: "Programs & Gatherings"
 tags: ["certification", "governance", "course", "responsible-ai"]
 ---

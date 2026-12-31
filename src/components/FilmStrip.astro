@@ -1,0 +1,37 @@
+---
+import { PHOTOS, FILM_STRIP } from '../data/photos';
+
+const base = import.meta.env.BASE_URL;
+const strip = FILM_STRIP.map(id => PHOTOS[id]);
+---
+
+<div class="film-strip marquee relative overflow-hidden rounded-2xl border-2 border-ink bg-navy-deep py-3 shadow-print-sm" aria-label="Photos from BC + AI gatherings">
+	<div class="marquee-track" style="animation-duration: 64s">
+		{[0, 1].map(copy => (
+			<div class="flex shrink-0 items-stretch gap-3 pr-3" aria-hidden={copy === 1 ? 'true' : undefined}>
+				{strip.map(photo => (
+					<button
+						type="button"
+						class="film-frame group relative shrink-0 overflow-hidden rounded-lg border-2 border-paper/25 focus:outline-none focus:border-chartreuse"
+						data-lightbox
+						data-lightbox-group="film-strip"
+						data-caption={photo.caption}
+						data-full={`${base}${photo.src}`}
+						tabindex={copy === 1 ? -1 : 0}
+					>
+						<img
+							src={`${base}${photo.src}`}
+							alt={photo.caption}
+							loading="lazy"
+							class="h-36 md:h-44 w-auto object-cover saturate-[0.82] group-hover:saturate-100 group-hover:scale-[1.04] transition-all duration-500"
+						/>
+						<span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-deep/85 to-transparent text-left text-[11px] font-medium text-paper px-2.5 pt-6 pb-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+							{photo.caption}
+						</span>
+					</button>
+				))}
+			</div>
+		))}
+	</div>
+	<p class="absolute top-2 right-3 text-[10px] font-bold uppercase tracking-[0.16em] text-paper/60 pointer-events-none">From the floor · tap to enlarge</p>
+</div>

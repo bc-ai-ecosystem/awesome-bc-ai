@@ -4,6 +4,7 @@ description: "BC + AI's monthly ethics lab: ten sessions since February 2026, op
 author_name: "BC + AI Ecosystem"
 github_repo: "https://github.com/bc-ai-ecosystem/AI-Ethical-Futures-Lab"
 project_start_date: "2026-02"
+image: "./cover.webp"
 category: "Programs & Gatherings"
 tags: ["ethics", "policy", "survey", "community"]
 ---
