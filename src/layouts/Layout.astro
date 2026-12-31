@@ -31,6 +31,11 @@ const catBar: Record<string, string> = {
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content={description ?? 'Awesome BC + AI — the BC + AI Ecosystem Directory. Projects, datasets, books and archives built by British Columbia\'s grassroots AI community.'} />
 		<title>{title} | Awesome BC + AI</title>
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content={`${title} | Awesome BC + AI`} />
+		<meta property="og:description" content={description ?? 'The BC + AI Ecosystem Directory — projects, people, programs and the meetup archive, built by British Columbia’s grassroots AI community.'} />
+		<meta property="og:image" content={new URL(`${base}images/photos/squatchy-group.webp`, Astro.site ?? Astro.url).href} />
+		<meta name="twitter:card" content="summary_large_image" />
 		<link rel="preconnect" href="https://fonts.googleapis.com">
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 		<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,900;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">

@@ -4,7 +4,7 @@ import { getCollection } from 'astro:content';
 import ProjectCard from '../components/ProjectCard';
 import Constellation from '../components/Constellation.astro';
 import FilmStrip from '../components/FilmStrip.astro';
-import { PHOTOS, POLAROIDS, CATEGORY_PHOTOS } from '../data/photos';
+import { PHOTOS, POLAROIDS, CATEGORY_PHOTOS, GALLERY } from '../data/photos';
 import meetups from '../data/meetups.json';
 
 const projects = await getCollection('projects');
@@ -204,6 +204,27 @@ const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-
 				<h3 class="font-display font-semibold text-2xl mb-2">The Soundtrack of Us</h3>
 				<p class="text-ink-soft text-sm leading-relaxed">1,000+ listeners on music discovery and AI-generated music, turned into data art and an actual composition in E major.</p>
 			</a>
+		</div>
+	</section>
+
+	<!-- FROM THE FLOOR -->
+	<section class="mb-16">
+		<div class="flex flex-wrap items-end justify-between gap-3 mb-6" data-reveal>
+			<div>
+				<p class="text-[11px] font-bold uppercase tracking-[0.2em] text-chartreuse-ink mb-2">From the floor</p>
+				<h2 class="font-display font-black text-3xl md:text-4xl tracking-tight">A community that actually gathers</h2>
+			</div>
+			<p class="text-sm text-ink-soft">Meetups, Futureproof, Film Club — tap any frame.</p>
+		</div>
+		<div class="columns-2 md:columns-3 gap-4 [&>*]:mb-4">
+			{GALLERY.map((photo, i) => (
+				<button type="button" data-lightbox data-lightbox-group="gallery" data-caption={photo.caption} data-full={`${base}${photo.src}`}
+					data-reveal style={`--reveal-delay:${(i % 3) * 80}ms`}
+					class="group relative block w-full break-inside-avoid overflow-hidden rounded-xl border-2 border-ink shadow-print-sm text-left">
+					<img src={`${base}${photo.src}`} alt={photo.caption} loading="lazy" class="w-full saturate-[0.85] group-hover:saturate-100 group-hover:scale-[1.03] transition-all duration-700" />
+					<span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-deep/85 to-transparent text-[11px] font-medium text-paper px-3 pt-8 pb-2.5 opacity-0 group-hover:opacity-100 transition-opacity duration-300">{photo.caption}</span>
+				</button>
+			))}
 		</div>
 	</section>
 

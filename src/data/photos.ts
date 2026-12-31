@@ -36,6 +36,10 @@ export const PHOTOS: Record<string, Photo> = {
 	'aefl-10': { src: 'images/photos/aefl-10.webp', caption: 'AI Ethical Futures Lab #10, December 2026' },
 	'community-tokens-card': { src: 'images/photos/community-tokens-card.webp', caption: 'Community Tokens — spend spare quota on real work' },
 	'peter-lucas-jones': { src: 'images/photos/peter-lucas-jones.webp', caption: 'Peter Lucas Jones at Futureproof Festival' },
+	'futureproof-stage': { src: 'images/photos/futureproof-stage.webp', caption: 'Futureproof Festival main stage' },
+	'futureproof-robotics': { src: 'images/photos/futureproof-robotics.webp', caption: 'Robotics team at Futureproof' },
+	'futureproof-lounge': { src: 'images/photos/futureproof-lounge.webp', caption: 'Futureproof closing party at FriendsQuarters' },
+	'futureproof-signing': { src: 'images/photos/futureproof-signing.webp', caption: 'Book signing at Futureproof' },
 	'naomi-klein': { src: 'images/photos/naomi-klein.webp', caption: 'Naomi Klein at Futureproof Festival' },
 };
 
@@ -45,6 +49,7 @@ export const FILM_STRIP = [
 	'after-the-show', 'futureproof-audience', 'stage-hug', 'film-club-panel',
 	'futureproof-orange', 'birthday-candles', 'prajwal-jarvis', 'futureproof-pool',
 	'meetup-mingling', 'film-club-stage', 'futureproof-laptop', 'stage-robotics',
+	'futureproof-stage', 'futureproof-robotics', 'futureproof-lounge', 'futureproof-signing',
 ];
 
 /** Hero polaroid stack. */
@@ -59,3 +64,55 @@ export const CATEGORY_PHOTOS: Record<string, string> = {
 	'Learning & Research': 'local-ai-cohort',
 	'Programs & Gatherings': 'futureproof-audience',
 };
+
+/** Published portraits/poster art for people in the index, keyed by exact name. */
+export const PEOPLE_PORTRAITS: Record<string, string> = {
+	'Gokhan Basaran': 'images/photos/people/gokhan-basaran.webp',
+	'Kate Armstrong': 'images/photos/people/kate-armstrong.webp',
+	'Michael Tippett': 'images/photos/people/michael-tippett.webp',
+	'Simon Haworth': 'images/photos/people/simon-haworth.webp',
+	'Udbhav Kansal': 'images/photos/people/udbhav-kansal.webp',
+	'Kevin Friel': 'images/photos/people/kevin-friel.webp',
+	'Kris Krüg': 'images/photos/people/kris-krug.webp',
+	'Jos Duncan Asé': 'images/photos/people/jos-duncan-ase.webp',
+	'Gordon Hamilton': 'images/photos/people/gordon-hamilton.webp',
+	'Jonny Williams': 'images/photos/people/jonny-williams.webp',
+	'Morten Rand-Hendriksen': 'images/photos/people/morten-rand-hendriksen.webp',
+	'Prajwal Prashanth': 'images/photos/prajwal-jarvis.webp',
+	'Peter Lucas Jones': 'images/photos/peter-lucas-jones.webp',
+};
+
+/** Meetup-era photography by month, for archive thumbnails. */
+export const ERA_PHOTOS: { month: string; src: string; caption: string }[] = [
+	{ month: '2024-11', src: 'images/photos/era/2024-11.webp', caption: 'Vancouver AI meetup stage, November 2024' },
+	{ month: '2025-01', src: 'images/photos/meetup-mingling.webp', caption: 'Vancouver AI meetup, January 2025' },
+	{ month: '2025-03', src: 'images/photos/era/2025-03.webp', caption: 'BC + AI mission patch, March 2025' },
+	{ month: '2025-04', src: 'images/photos/era/2025-04.webp', caption: 'Demo room, April 2025' },
+	{ month: '2025-05', src: 'images/photos/era/2025-05.webp', caption: 'Meetup afterglow, May 2025' },
+	{ month: '2025-06', src: 'images/photos/era/2025-06.webp', caption: 'Meetup skewers, June 2025' },
+	{ month: '2025-09', src: 'images/photos/era/2025-09.webp', caption: 'Vancouver AI meetup, September 2025' },
+	{ month: '2026-01', src: 'images/photos/era/2026-01.webp', caption: 'Meetup sushi, January 2026' },
+];
+
+/** Nearest era photo at or before a date; falls back to the earliest. */
+export function eraPhoto(date: string) {
+	const month = date.slice(0, 7);
+	const eligible = ERA_PHOTOS.filter(e => e.month <= month);
+	return eligible.length ? eligible[eligible.length - 1] : ERA_PHOTOS[0];
+}
+
+/** Home gallery masonry. */
+export const GALLERY: Photo[] = [
+	{ src: 'images/photos/futureproof-stage.webp', caption: 'Futureproof Festival main stage, October 2026' },
+	{ src: 'images/photos/futureproof-knitting.webp', caption: 'Futureproof opening night' },
+	{ src: 'images/photos/squatchy-group.webp', caption: 'Squatchy Awards group photo — December 2026' },
+	{ src: 'images/photos/film-club-courtyard.webp', caption: 'AI Film Club at the Multimodal Media Lab' },
+	{ src: 'images/photos/futureproof-signing.webp', caption: 'Book signing at Futureproof, day three' },
+	{ src: 'images/photos/demo-room.webp', caption: 'Demo room at a Vancouver AI meetup' },
+	{ src: 'images/photos/futureproof-portrait.webp', caption: 'Futureproof Festival, day three' },
+	{ src: 'images/photos/futureproof-robotics.webp', caption: 'Robotics team at Futureproof, day two' },
+	{ src: 'images/photos/after-the-show.webp', caption: 'After the show — December 2026 meetup' },
+	{ src: 'images/photos/futureproof-lounge.webp', caption: 'Futureproof closing party at FriendsQuarters' },
+	{ src: 'images/photos/film-club-panel.webp', caption: 'AI Film Club live panel' },
+	{ src: 'images/photos/futureproof-laptops.webp', caption: 'Futureproof opening night' },
+];
