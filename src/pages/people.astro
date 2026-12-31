@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
 import meetups from '../data/meetups.json';
 import { speakerNetwork } from '../lib/network';
-import { PHOTOS } from '../data/photos';
+import { PHOTOS, PEOPLE_PORTRAITS } from '../data/photos';
 
 const network = speakerNetwork();
 
@@ -128,8 +128,14 @@ const archiveLink = (name: string) => `${base}archive?speaker=${encodeURICompone
 
 		<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
 			{all.map((p, i) => (
-				<article data-reveal style={`--reveal-delay:${(i % 3) * 70}ms`} class="person-card card-lift bg-card border-2 border-ink rounded-xl p-5 shadow-print-sm flex flex-col"
+				<article data-reveal style={`--reveal-delay:${(i % 3) * 70}ms`} class="person-card card-lift group bg-card border-2 border-ink rounded-xl shadow-print-sm flex flex-col overflow-hidden"
 					data-search={`${p.name} ${[...p.themes].join(' ')} ${p.projects.map(x => x.title).join(' ')}`.toLowerCase()}>
+					{PEOPLE_PORTRAITS[p.name] && (
+						<div class="relative h-44 overflow-hidden border-b-2 border-ink shrink-0">
+							<img src={`${base}${PEOPLE_PORTRAITS[p.name]}`} alt={p.name} loading="lazy" class="w-full h-full object-cover object-top saturate-[0.88] group-hover:saturate-100 group-hover:scale-[1.03] transition-all duration-700" />
+						</div>
+					)}
+					<div class="p-5 flex flex-col flex-grow">
 					<div class="flex items-center gap-3 mb-3">
 						<span class={`w-11 h-11 shrink-0 rounded-full ${colorFor(p.name)} text-white flex items-center justify-center font-display font-black border-2 border-ink`}>{initials(p.name)}</span>
 						<div class="min-w-0">
@@ -178,6 +184,7 @@ const archiveLink = (name: string) => `${base}archive?speaker=${encodeURICompone
 							See their gatherings →
 						</a>
 					)}
+					</div>
 				</article>
 			))}
 		</div>

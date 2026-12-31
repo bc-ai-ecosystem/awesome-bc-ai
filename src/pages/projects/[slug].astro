@@ -110,7 +110,7 @@ const isMp4 = videoUrl?.endsWith('.mp4');
 
 		<article class="prose prose-slate max-w-none prose-headings:font-display prose-headings:text-ink prose-p:text-ink-soft prose-li:text-ink-soft prose-strong:text-ink prose-a:text-chartreuse-ink prose-a:font-semibold hover:prose-a:text-ink">
       {project.data.image && (
-        <Image src={project.data.image} alt={project.data.title} class="w-full h-auto rounded-xl mt-2 mb-10 border-2 border-ink shadow-print" />
+        <Image src={project.data.image} alt={project.data.title} transition:name={`cover-${project.id}`} class="w-full h-auto rounded-xl mt-2 mb-10 border-2 border-ink shadow-print" />
       )}
 
       {videoUrl && (

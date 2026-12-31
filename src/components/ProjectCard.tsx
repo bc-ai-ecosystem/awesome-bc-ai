@@ -53,7 +53,7 @@ function Cover({ project, tall = false }: { project: Project; tall?: boolean }) 
   if (project.data.image) {
     return (
       <div className={`w-full shrink-0 overflow-hidden border-b-2 border-ink bg-paper-deep ${tall ? 'h-48 md:h-full' : 'h-40'}`}>
-        <img src={project.data.image.src} alt={project.data.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+        <img src={project.data.image.src} alt={project.data.title} style={{ viewTransitionName: `cover-${project.id}` }} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
       </div>
     );
   }
